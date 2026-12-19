@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FamíliaHub Acessos — Logins, Permissões e Auditoria</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 CDN (com fallback automático) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            carbon: '#09090b',
+            graphite: '#13131a',
+            graphiteLight: '#1c1c26',
+            borderDark: '#27272a',
+            neonOrange: '#f97316',
+            neonCyan: '#06b6d4',
+            neonGreen: '#10b981',
+            neonPurple: '#a855f7',
+            neonRed: '#ef4444',
+          },
+          boxShadow: {
+            'neon-orange': '0 0 22px rgba(249, 115, 22, 0.32)',
+            'neon-cyan': '0 0 22px rgba(6, 182, 212, 0.28)',
+            'neon-green': '0 0 22px rgba(16, 185, 129, 0.28)',
+            'neon-purple': '0 0 22px rgba(168, 85, 247, 0.32)',
+            'neon-red': '0 0 22px rgba(239, 68, 68, 0.32)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a855f7; }
+
+    .text-gradient-sec {
+      background: linear-gradient(135deg, #06b6d4 0%, #a855f7 50%, #f97316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-panel {
+      background-color: #13131a;
+      border: 1px solid #27272a;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-panel:hover {
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+
+    .input-dark {
+      background-color: #1c1c26;
+      border: 1px solid #27272a;
+      color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: #06b6d4;
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.16);
+    }
+
+    @keyframes pulse-live {
+      0%, 100% { border-color: rgba(16, 185, 129, 0.4); }
+      50% { border-color: rgba(16, 185, 129, 0.95); }
+    }
+    .live-badge { animation: pulse-live 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: GATE ADMINISTRATIVO / PRIMEIRO SETUP                          -->
+  <!-- ===================================================================== -->
+  <section id="admin-gate" class="flex-1 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-neonPurple/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-neonCyan/15 blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-lg space-y-5 relative z-10">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-neonCyan via-neonPurple to-neonOrange flex items-center justify-center mx-auto shadow-neon-purple">
+          <i class="ph-fill ph-shield-check text-white text-3xl"></i>
+        </div>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+          FamíliaHub <span class="text-gradient-sec">Acessos</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-zinc-400">Controle de Logins, Permissões e Auditoria do Ecossistema</p>
+      </div>
+
+      <div class="card-panel rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between border-b border-borderDark pb-3">
+          <div class="flex gap-2">
+            <button type="button" id="gate-tab-login" onclick="switchGateMode('login')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-neonPurple text-white">
+              Entrar como Admin
+            </button>
+            <button type="button" id="gate-tab-setup" onclick="switchGateMode('setup')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-graphiteLight text-zinc-300 border border-borderDark">
+              Primeiro Acesso / Setup
+            </button>
+          </div>
+          <span id="gate-db-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+            Local
+          </span>
+        </div>
+
+        <!-- Modo Login Admin -->
+        <form id="gate-login-form" onsubmit="handleGateLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Usuário / Login Administrativo</label>
+            <input type="text" id="gate-username" required autocomplete="username" placeholder="Ex: admin" class="input-dark w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Senha</label>
+            <input type="password" id="gate-password" required autocomplete="current-password" placeholder="••••••••" class="input-dark w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+          <div id="gate-error" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-300 font-semibold"></div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-neonCyan via-neonPurple to-neonOrange text-white font-extrabold text-sm shadow-neon-purple flex items-center justify-center gap-2">
+            <i class="ph-bold ph-lock-open text-lg"></i> Liberar Painel de Acessos
+          </button>
+        </form>
+
+        <!-- Modo Primeiro Setup Inicial -->
+        <form id="gate-setup-form" onsubmit="handleFirstSetup(event)" class="hidden space-y-4">
+          <div class="p-3 rounded-2xl bg-neonCyan/10 border border-neonCyan/30 text-xs text-cyan-200 leading-relaxed">
+            Use esta opção para criar o <strong>primeiro Administrador</strong> quando a tabela <code>family_users</code> ainda estiver vazia ou durante a configuração inicial.
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1">Nome Completo *</label>
+              <input type="text" id="setup-fullname" required placeholder="Ex: Carlos Silva" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1">Apelido / Exibição *</label>
+              <input type="text" id="setup-display" required placeholder="Ex: Tio Carlos" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1">Login (único) *</label>
+              <input type="text" id="setup-username" required placeholder="Ex: admin" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1">Nova Senha *</label>
+              <input type="password" id="setup-password" required minlength="4" placeholder="Mín. 4 caracteres" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+          </div>
+          <div id="setup-error" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-300 font-semibold"></div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-neonGreen text-black font-extrabold text-sm shadow-neon-green flex items-center justify-center gap-2">
+            <i class="ph-bold ph-user-plus text-lg"></i> Criar Administrador e Entrar
+          </button>
+        </form>
+
+        <div class="pt-2 border-t border-borderDark flex items-center justify-between text-xs">
+          <a href="./index.html" class="text-zinc-400 hover:text-white font-bold flex items-center gap-1.5">
+            <i class="ph-bold ph-arrow-left"></i> Voltar ao Hub
+          </a>
+          <button type="button" onclick="openDirectConfigFromGate()" class="text-neonCyan hover:underline font-bold">
+            Ir direto para Config & SQL →
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: PAINEL ADMINISTRATIVO COMPLETO                                -->
+  <!-- ===================================================================== -->
+  <div id="admin-app" class="hidden flex-1 flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-xl border-b border-borderDark">
+      <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('users')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonCyan via-neonPurple to-neonOrange flex items-center justify-center shadow-neon-purple">
+            <i class="ph-fill ph-shield-check text-white text-xl"></i>
+          </div>
+          <div>
+            <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight leading-none">
+              FamíliaHub <span class="text-gradient-sec">Acessos</span>
+            </h1>
+            <p id="header-actor-label" class="text-[11px] text-zinc-400 font-medium mt-0.5">Administrador Autenticado</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden md:flex items-center gap-1.5 bg-graphite p-1.5 rounded-2xl border border-borderDark">
+          <button onclick="switchTab('users')" data-tab="users" class="nav-desktop px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all">
+            <i class="ph-bold ph-users-three text-base"></i> Usuários & Permissões
+          </button>
+          <button onclick="switchTab('sessions')" data-tab="sessions" class="nav-desktop px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all">
+            <i class="ph-bold ph-devices text-base"></i> Sessões & Segurança
+          </button>
+          <button onclick="switchTab('logs')" data-tab="logs" class="nav-desktop px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all">
+            <i class="ph-bold ph-terminal-window text-base"></i> Log de Erros & Eventos
+          </button>
+          <button onclick="switchTab('config')" data-tab="config" class="nav-desktop px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all">
+            <i class="ph-bold ph-database text-base"></i> Config & SQL
+          </button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <a href="./index.html" class="px-3 py-1.5 rounded-full text-xs font-bold bg-graphiteLight hover:bg-zinc-800 text-neonOrange border border-neonOrange/40 flex items-center gap-1.5 transition-all">
+            <i class="ph-bold ph-house-line text-sm"></i>
+            <span>Voltar ao Hub</span>
+          </a>
+          <button onclick="switchTab('config')" id="conn-badge" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-graphite border-amber-500/40 text-amber-300">
+            <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="conn-text" class="hidden sm:inline">Local</span>
+          </button>
+          <button onclick="handleAdminLogout()" class="p-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/40" title="Sair">
+            <i class="ph-bold ph-sign-out text-base"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 pt-6">
+
+      <!-- ================================================================= -->
+      <!-- ABA 1: USUÁRIOS & PERMISSÕES ('family_users')                     -->
+      <!-- ================================================================= -->
+      <section id="tab-users" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Formulário Criar / Editar Usuário -->
+          <div class="lg:col-span-5 card-panel rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-borderDark pb-3">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-neonCyan">Credenciais</span>
+                <h2 id="user-form-title" class="font-display text-lg font-extrabold text-white">Novo Acesso Familiar</h2>
+              </div>
+              <button type="button" id="user-form-cancel-edit" onclick="resetUserForm()" class="hidden px-3 py-1 rounded-xl bg-graphiteLight text-zinc-300 text-xs font-bold border border-borderDark">
+                Cancelar Edição
+              </button>
+            </div>
+
+            <form id="user-form" onsubmit="handleSaveUser(event)" class="space-y-3.5">
+              <input type="hidden" id="usr-edit-id" value="" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Nome Completo *</label>
+                  <input type="text" id="usr-fullname" required placeholder="Ex: Helena Souza" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Apelido / Exibição *</label>
+                  <input type="text" id="usr-display" required placeholder="Ex: Tia Helena" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Login (único, minúsculo) *</label>
+                  <input type="text" id="usr-username" required placeholder="Ex: tia.helena" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" />
+                </div>
+                <div>
+                  <label id="usr-pwd-label" class="block text-xs font-bold text-zinc-300 mb-1">Senha *</label>
+                  <input type="password" id="usr-password" placeholder="••••••••" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Papel</label>
+                  <select id="usr-role" onchange="applyRolePreset()" class="input-dark w-full px-3 py-2.5 rounded-xl text-xs font-bold">
+                    <option value="membro">Membro</option>
+                    <option value="editor">Editor / Organizador</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Status</label>
+                  <select id="usr-status" class="input-dark w-full px-3 py-2.5 rounded-xl text-xs font-bold">
+                    <option value="ativo">✅ Ativo</option>
+                    <option value="bloqueado">⛔ Bloqueado</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Cor do Avatar</label>
+                  <div class="flex items-center gap-2">
+                    <input type="color" id="usr-color" value="#06b6d4" class="h-10 w-12 rounded-xl bg-graphiteLight border border-borderDark cursor-pointer" />
+                    <select onchange="document.getElementById('usr-color').value=this.value" class="input-dark flex-1 px-2 py-2.5 rounded-xl text-xs">
+                      <option value="#06b6d4">Ciano</option>
+                      <option value="#f97316">Laranja</option>
+                      <option value="#10b981">Esmeralda</option>
+                      <option value="#a855f7">Roxo</option>
+                      <option value="#ef4444">Vermelho</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Checkboxes de Módulos Permitidos -->
+              <div class="p-3.5 rounded-2xl bg-[#0d0d12] border border-borderDark space-y-2.5">
+                <span class="block text-xs font-extrabold text-zinc-300">Módulos Liberados para este Login:</span>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <label class="flex items-center gap-2 p-2 rounded-xl bg-graphiteLight/70 border border-borderDark cursor-pointer">
+                    <input type="checkbox" id="perm-eventos" checked class="accent-neonOrange w-4 h-4 rounded" />
+                    <span class="font-bold text-white">Eventos</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-xl bg-graphiteLight/70 border border-borderDark cursor-pointer">
+                    <input type="checkbox" id="perm-galeria" checked class="accent-neonCyan w-4 h-4 rounded" />
+                    <span class="font-bold text-white">Galeria</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-xl bg-graphiteLight/70 border border-borderDark cursor-pointer">
+                    <input type="checkbox" id="perm-mural" checked class="accent-neonPurple w-4 h-4 rounded" />
+                    <span class="font-bold text-white">Mural / Chat</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-xl bg-graphiteLight/70 border border-borderDark cursor-pointer">
+                    <input type="checkbox" id="perm-acessos" class="accent-neonGreen w-4 h-4 rounded" />
+                    <span class="font-bold text-white">Acessos & Logs</span>
+                  </label>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-neonCyan via-neonPurple to-neonOrange hover:brightness-110 text-white font-extrabold text-sm shadow-neon-purple flex items-center justify-center gap-2">
+                <i class="ph-bold ph-floppy-disk text-lg"></i>
+                <span id="user-submit-label">Salvar Usuário</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Listagem de Usuários -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="card-panel rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                  <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                  <input type="text" id="usr-search" oninput="renderUsersList()" placeholder="Buscar por nome, apelido ou login..." class="input-dark w-full pl-10 pr-4 py-2.5 rounded-xl text-xs" />
+                </div>
+                <select id="usr-filter-role" onchange="renderUsersList()" class="input-dark px-3.5 py-2.5 rounded-xl text-xs font-bold">
+                  <option value="all">Todos os Papéis</option>
+                  <option value="admin">Administrador</option>
+                  <option value="editor">Editor</option>
+                  <option value="membro">Membro</option>
+                </select>
+                <select id="usr-filter-status" onchange="renderUsersList()" class="input-dark px-3.5 py-2.5 rounded-xl text-xs font-bold">
+                  <option value="all">Todos Status</option>
+                  <option value="ativo">Ativos</option>
+                  <option value="bloqueado">Bloqueados</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="users-list-container" class="space-y-3"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 2: SESSÕES & SEGURANÇA ('family_sessions')                    -->
+      <!-- ================================================================= -->
+      <section id="tab-sessions" class="tab-panel hidden space-y-5">
+        <div class="card-panel rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-neonCyan">Monitoramento de Acesso</span>
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">Sessões Ativas & Histórico de Logins</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Acompanhe dispositivos conectados e revogue acessos suspeitos imediatamente.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadAllData()" class="px-4 py-2.5 rounded-xl bg-graphiteLight hover:bg-zinc-800 text-zinc-200 border border-borderDark text-xs font-bold flex items-center gap-1.5">
+              <i class="ph-bold ph-arrows-clockwise"></i> Atualizar
+            </button>
+            <button onclick="confirmGlobalLogout()" class="px-4 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-xs font-extrabold flex items-center gap-1.5 shadow-neon-red">
+              <i class="ph-bold ph-prohibit"></i> Forçar Logout Geral
+            </button>
+          </div>
+        </div>
+
+        <div id="sessions-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 3: LOG DE ERROS & EVENTOS ('family_audit_logs')               -->
+      <!-- ================================================================= -->
+      <section id="tab-logs" class="tab-panel hidden space-y-5">
+
+        <!-- Cards de Resumo -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="card-panel rounded-3xl p-4 sm:p-5 border-l-4 border-l-neonRed">
+            <span class="text-[11px] font-extrabold uppercase text-zinc-400">Total de Erros</span>
+            <p id="kpi-errors" class="font-display text-2xl sm:text-3xl font-extrabold text-neonRed mt-1">0</p>
+          </div>
+          <div class="card-panel rounded-3xl p-4 sm:p-5 border-l-4 border-l-neonOrange">
+            <span class="text-[11px] font-extrabold uppercase text-zinc-400">Alertas de Segurança</span>
+            <p id="kpi-security" class="font-display text-2xl sm:text-3xl font-extrabold text-neonOrange mt-1">0</p>
+          </div>
+          <div class="card-panel rounded-3xl p-4 sm:p-5 border-l-4 border-l-neonGreen">
+            <span class="text-[11px] font-extrabold uppercase text-zinc-400">Eventos de Login</span>
+            <p id="kpi-logins" class="font-display text-2xl sm:text-3xl font-extrabold text-neonGreen mt-1">0</p>
+          </div>
+          <div class="card-panel rounded-3xl p-4 sm:p-5 border-l-4 border-l-neonCyan">
+            <span class="text-[11px] font-extrabold uppercase text-zinc-400">Total de Registros</span>
+            <p id="kpi-total" class="font-display text-2xl sm:text-3xl font-extrabold text-neonCyan mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Barra de Filtros & Ações -->
+        <div class="card-panel rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-col lg:flex-row gap-3">
+            <div class="relative flex-1">
+              <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+              <input type="text" id="log-search" oninput="renderLogsList()" placeholder="Buscar mensagem, ação, usuário ou stacktrace..." class="input-dark w-full pl-10 pr-4 py-2.5 rounded-xl text-xs" />
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <select id="log-level-filter" onchange="renderLogsList()" class="input-dark px-3.5 py-2.5 rounded-xl text-xs font-bold">
+                <option value="todos">Severidade: Todos</option>
+                <option value="error">🔴 Error</option>
+                <option value="warn">🟡 Warn</option>
+                <option value="security">🟠 Security</option>
+                <option value="info">🔵 Info</option>
+              </select>
+
+              <select id="log-module-filter" onchange="renderLogsList()" class="input-dark px-3.5 py-2.5 rounded-xl text-xs font-bold">
+                <option value="todos">Módulo: Todos</option>
+                <option value="hub">hub (index.html)</option>
+                <option value="eventos">eventos</option>
+                <option value="galeria">galeria</option>
+                <option value="mural">mural</option>
+                <option value="acessos">acessos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-borderDark">
+            <button onclick="simulateTestLog()" class="px-3.5 py-2 rounded-xl bg-neonPurple/20 hover:bg-neonPurple/30 text-purple-200 border border-neonPurple/40 text-xs font-bold flex items-center gap-1.5">
+              <i class="ph-bold ph-bug"></i> Simular/Registrar Teste de Log
+            </button>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportLogsJson()" class="px-3.5 py-2 rounded-xl bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan border border-neonCyan/40 text-xs font-bold flex items-center gap-1.5">
+                <i class="ph-bold ph-download-simple"></i> Exportar Logs (.json)
+              </button>
+              <button onclick="confirmClearOldLogs()" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/40 text-xs font-bold flex items-center gap-1.5">
+                <i class="ph-bold ph-trash"></i> Limpar Logs Antigos
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stream de Logs -->
+        <div id="logs-list-container" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 4: CONFIGURAÇÃO SUPABASE & SQL IDEMPOTENTE                    -->
+      <!-- ================================================================= -->
+      <section id="tab-config" class="tab-panel hidden max-w-4xl mx-auto space-y-6">
+
+        <!-- Aviso de Segurança em Produção -->
+        <div class="p-5 rounded-3xl bg-amber-500/10 border border-amber-500/40 space-y-2">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-amber-300 flex items-center gap-2">
+            <i class="ph-fill ph-warning text-xl"></i> Boas Práticas de Segurança (GitHub Pages + Supabase)
+          </h3>
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            Como o GitHub Pages hospeda arquivos estáticos no navegador, o hash SHA-256 local protege contra exposição direta da senha em texto puro, mas <strong>qualquer validação apenas no front-end pode ser contornada por usuários técnicos</strong> se as tabelas estiverem abertas via RLS. Quando quiser endurecer a segurança em produção, migre a autenticação para <strong>Supabase Auth</strong> ou valide senhas e tokens via <strong>Postgres RPC / Edge Functions</strong> com políticas RLS restritas.
+          </p>
+        </div>
+
+        <!-- Form de Conexão -->
+        <div class="card-panel rounded-3xl p-5 sm:p-7 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-borderDark pb-4">
+            <div>
+              <h2 class="font-display text-xl font-extrabold text-white">Conexão Supabase Realtime</h2>
+              <p class="text-xs text-zinc-400">Compatível com <code>sb_publishable_...</code> e chave legada <code>eyJ...</code></p>
+            </div>
+            <span id="cfg-badge" class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              Modo Local
+            </span>
+          </div>
+
+          <div id="cfg-error-box" class="hidden p-3.5 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs text-red-200 font-mono break-all"></div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Project URL</label>
+              <input type="url" id="cfg-sb-url" placeholder="https://seu-projeto.supabase.co" class="input-dark w-full px-4 py-3 rounded-xl text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Publishable Key (sb_publishable_...) ou Anon Key (eyJ...)</label>
+              <input type="text" id="cfg-sb-key" placeholder="sb_publishable_... ou eyJ..." class="input-dark w-full px-4 py-3 rounded-xl text-sm font-mono" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="saveAndTestSupabase()" class="px-6 py-3 rounded-2xl bg-neonGreen text-black font-extrabold text-sm shadow-neon-green flex items-center gap-2">
+              <i class="ph-bold ph-plugs-connected text-lg"></i> Salvar & Conectar
+            </button>
+            <button onclick="copyMagicLink()" class="px-5 py-3 rounded-2xl bg-neonPurple/20 text-purple-200 border border-neonPurple/50 font-bold text-sm flex items-center gap-2">
+              <i class="ph-bold ph-link"></i> Copiar Link Mágico
+            </button>
+          </div>
+        </div>
+
+        <!-- SQL Idempotente -->
+        <div class="card-panel rounded-3xl p-5 sm:p-7 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-lg font-extrabold text-white">SQL Idempotente de Acessos, Sessões &amp; Logs</h3>
+              <p class="text-xs text-zinc-400">Cole e execute no <strong>SQL Editor</strong> do seu projeto Supabase.</p>
+            </div>
+            <button onclick="copySqlScript()" class="self-start px-4 py-2.5 rounded-xl bg-neonCyan text-black font-extrabold text-xs shadow-neon-cyan flex items-center gap-1.5">
+              <i class="ph-bold ph-copy"></i> Copiar SQL
+            </button>
+          </div>
+
+          <pre id="access-sql-code" class="p-4 rounded-2xl bg-[#07070a] border border-borderDark text-xs text-cyan-300 font-mono overflow-x-auto leading-relaxed select-all">create table if not exists public.family_users (
+  id text primary key,
+  full_name text not null,
+  display_name text not null,
+  username text unique not null,
+  password_hash text not null,
+  role text not null default 'membro',
+  status text not null default 'ativo',
+  avatar_color text default '#06b6d4',
+  allowed_modules jsonb not null default '{"eventos":true,"galeria":true,"mural":true,"acessos":false}'::jsonb,
+  created_at timestamptz default now(),
+  last_login timestamptz
+);
+
+create table if not exists public.family_sessions (
+  id text primary key,
+  user_id text,
+  username text not null,
+  device_info text,
+  status text not null default 'active',
+  created_at timestamptz default now()
+);
+
+create table if not exists public.family_audit_logs (
+  id text primary key,
+  level text not null default 'info',
+  module text not null default 'acessos',
+  action text not null,
+  message text not null,
+  details jsonb default '{}'::jsonb,
+  actor text,
+  created_at timestamptz default now()
+);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.family_users to anon, authenticated;
+grant select, insert, update, delete on table public.family_sessions to anon, authenticated;
+grant select, insert, update, delete on table public.family_audit_logs to anon, authenticated;
+
+alter table public.family_users enable row level security;
+alter table public.family_sessions enable row level security;
+alter table public.family_audit_logs enable row level security;
+
+drop policy if exists "Acesso total usuarios familia" on public.family_users;
+create policy "Acesso total usuarios familia" on public.family_users
+  for all to anon, authenticated using (true) with check (true);
+
+drop policy if exists "Acesso total sessoes familia" on public.family_sessions;
+create policy "Acesso total sessoes familia" on public.family_sessions
+  for all to anon, authenticated using (true) with check (true);
+
+drop policy if exists "Acesso total logs familia" on public.family_audit_logs;
+create policy "Acesso total logs familia" on public.family_audit_logs
+  for all to anon, authenticated using (true) with check (true);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'family_users'
+  ) then
+    alter publication supabase_realtime add table public.family_users;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'family_sessions'
+  ) then
+    alter publication supabase_realtime add table public.family_sessions;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'family_audit_logs'
+  ) then
+    alter publication supabase_realtime add table public.family_audit_logs;
+  end if;
+end $$;</pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-nav" class="hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0d0d12]/95 backdrop-blur-xl border-t border-borderDark px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1">
+      <button onclick="switchTab('users')" data-tab="users" class="nav-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-users-three text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Usuários</span>
+      </button>
+      <button onclick="switchTab('sessions')" data-tab="sessions" class="nav-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-devices text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Sessões</span>
+      </button>
+      <button onclick="switchTab('logs')" data-tab="logs" class="nav-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-terminal-window text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Logs</span>
+      </button>
+      <button onclick="switchTab('config')" data-tab="config" class="nav-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-database text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Config</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal de Confirmação -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-panel rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <h3 id="confirm-title" class="font-display text-lg font-extrabold text-white">Confirmar Ação</h3>
+      <p id="confirm-msg" class="text-xs sm:text-sm text-zinc-300"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-graphiteLight text-zinc-300 text-xs font-bold border border-borderDark">Cancelar</button>
+        <button id="confirm-ok" class="px-5 py-2 rounded-xl bg-neonRed text-white text-xs font-extrabold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Reset Rápido de Senha -->
+  <div id="reset-pwd-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="handleQuickPasswordReset(event)" class="card-panel rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <h3 class="font-display text-lg font-extrabold text-white">Resetar Senha</h3>
+      <p id="reset-pwd-subtitle" class="text-xs text-zinc-400"></p>
+      <input type="hidden" id="reset-pwd-user-id" />
+      <div>
+        <label class="block text-xs font-bold text-zinc-300 mb-1">Nova Senha *</label>
+        <input type="password" id="reset-pwd-input" required minlength="4" placeholder="Digite a nova senha" class="input-dark w-full px-3.5 py-2.5 rounded-xl text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('reset-pwd-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-graphiteLight text-zinc-300 text-xs font-bold">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-neonCyan text-black text-xs font-extrabold">Atualizar Senha</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO GLOBAL & UTILITÁRIOS DE SANITIZAÇÃO / HASH
+    // =========================================================================
+    const state = {
+      supabaseClient: null,
+      realtimeChannel: null,
+      isConnected: false,
+      actor: null,
+      users: [],
+      sessions: [],
+      logs: []
+    };
+
+    function sanitizeUrl(u) { return (u || '').trim().replace(/\/+$/, ''); }
+    function sanitizeKey(k) { return (k || '').trim().replace(/\s+/g, ''); }
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function summarizeDevice(ua) {
+      if (!ua) return 'Dispositivo Desconhecido';
+      const isMobile = /Android|iPhone|iPad|Mobile/i.test(ua);
+      let browser = 'Navegador';
+      if (/Edg\//i.test(ua)) browser = 'Edge';
+      else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+      else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+      const os = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'OS';
+      return `${isMobile ? '📱' : '💻'} ${browser} • ${os}`;
+    }
+
+    // =========================================================================
+    // 2. AUDITORIA GLOBAL & CAPTURA AUTOMÁTICA DE ERROS JS
+    // =========================================================================
+    async function recordAuditLog(level, moduleName, action, message, details = {}) {
+      const entry = {
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        level, // 'error' | 'warn' | 'security' | 'info'
+        module: moduleName,
+        action,
+        message: String(message || '').slice(0, 500),
+        details,
+        actor: state.actor?.username || 'sistema',
+        created_at: new Date().toISOString()
+      };
+
+      // Atualiza estado e cache local
+      state.logs.unshift(entry);
+      if (state.logs.length > 300) state.logs = state.logs.slice(0, 300);
+      try {
+        localStorage.setItem('familiahub_audit_logs', JSON.stringify(state.logs));
+      } catch {}
+
+      if (!document.getElementById('admin-app').classList.contains('hidden')) {
+        renderLogsSection();
+      }
+
+      if (state.isConnected && state.supabaseClient) {
+        try {
+          await state.supabaseClient.from('family_audit_logs').insert(entry);
+        } catch (err) {
+          console.warn('Erro ao enviar log para Supabase:', err);
+        }
+      }
+    }
+
+    window.onerror = function (msg, url, line, col, error) {
+      recordAuditLog('error', 'acessos', 'window.onerror', msg, {
+        url,
+        line,
+        col,
+        stack: error?.stack ? String(error.stack).slice(0, 600) : ''
+      });
+    };
+
+    window.onunhandledrejection = function (event) {
+      const reason = event.reason;
+      recordAuditLog('error', 'acessos', 'unhandledrejection', reason?.message || String(reason), {
+        stack: reason?.stack ? String(reason.stack).slice(0, 600) : ''
+      });
+    };
+
+    // =========================================================================
+    // 3. INICIALIZAÇÃO, CONEXÃO SUPABASE & VERIFICAÇÃO DE SESSÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const qSbUrl = sanitizeUrl(params.get('sbUrl') || params.get('sb_url') || params.get('url'));
+      const qSbKey = sanitizeKey(params.get('sbKey') || params.get('sb_key') || params.get('key'));
+
+      if (qSbUrl && qSbKey) {
+        localStorage.setItem('familiahub_sb_url', qSbUrl);
+        localStorage.setItem('familiahub_sb_key', qSbKey);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+
+      document.getElementById('cfg-sb-url').value = sbUrl;
+      document.getElementById('cfg-sb-key').value = sbKey;
+
+      loadLocalCaches();
+
+      if (sbUrl && sbKey) {
+        await connectSupabase(sbUrl, sbKey, false);
+      } else {
+        updateConnectionIndicators(false);
+      }
+
+      // Verifica se já existe sessão ativa em localStorage ('familiahub_session')
+      const rawSession = localStorage.getItem('familiahub_session');
+      if (rawSession) {
+        try {
+          const sess = JSON.parse(rawSession);
+          const modules = sess.allowed_modules || sess.permissions || {};
+          const hasAccess = sess.role === 'admin' || modules.acessos === true || modules.admin === true;
+          if (sess && sess.username && hasAccess && sess.status !== 'bloqueado' && sess.active !== false) {
+            state.actor = sess;
+            await unlockAdminPanel();
+            return;
+          }
+        } catch {}
+      }
+
+      // Se não há usuários cadastrados ainda, destaca o modo Primeiro Setup
+      if (state.users.length === 0) {
+        switchGateMode('setup');
+      }
+    });
+
+    function loadLocalCaches() {
+      state.users = JSON.parse(localStorage.getItem('familiahub_local_users') || '[]');
+      state.sessions = JSON.parse(localStorage.getItem('familiahub_local_sessions') || '[]');
+      state.logs = JSON.parse(localStorage.getItem('familiahub_audit_logs') || '[]');
+    }
+
+    function saveLocalCaches() {
+      localStorage.setItem('familiahub_local_users', JSON.stringify(state.users));
+      localStorage.setItem('familiahub_local_sessions', JSON.stringify(state.sessions));
+      localStorage.setItem('familiahub_audit_logs', JSON.stringify(state.logs));
+    }
+
+    async function connectSupabase(url, key, notify = true) {
+      const errBox = document.getElementById('cfg-error-box');
+      errBox.classList.add('hidden');
+
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('SDK do Supabase não carregou.');
+        }
+
+        state.supabaseClient = window.supabase.createClient(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { apikey: key } }
+        });
+
+        await loadAllData();
+        state.isConnected = true;
+        updateConnectionIndicators(true);
+        subscribeRealtime();
+        if (notify) showToast('Conectado ao Supabase Realtime!', 'success');
+      } catch (err) {
+        console.error(err);
+        state.isConnected = false;
+        updateConnectionIndicators(false);
+        const code = err?.code ? ` [Código: ${err.code}]` : '';
+        errBox.textContent = `${err?.message || 'Erro de conexão'}${code}`;
+        errBox.classList.remove('hidden');
+        if (notify) showToast('Falha ao conectar ao Supabase. Verifique Config & SQL.', 'error');
+      }
+    }
+
+    async function loadAllData() {
+      if (!state.supabaseClient) return;
+
+      const [uRes, sRes, lRes] = await Promise.all([
+        state.supabaseClient.from('family_users').select('*').order('created_at', { ascending: false }),
+        state.supabaseClient.from('family_sessions').select('*').order('created_at', { ascending: false }).limit(60),
+        state.supabaseClient.from('family_audit_logs').select('*').order('created_at', { ascending: false }).limit(150)
+      ]);
+
+      if (uRes.error) throw uRes.error;
+      if (sRes.error) throw sRes.error;
+      if (lRes.error) throw lRes.error;
+
+      state.users = uRes.data || [];
+      state.sessions = sRes.data || [];
+      state.logs = lRes.data || [];
+
+      if (!document.getElementById('admin-app').classList.contains('hidden')) {
+        renderUsersList();
+        renderSessionsList();
+        renderLogsSection();
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!state.supabaseClient) return;
+      if (state.realtimeChannel) state.supabaseClient.removeChannel(state.realtimeChannel);
+
+      state.realtimeChannel = state.supabaseClient
+        .channel('acessos-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_users' }, () => loadAllData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_sessions' }, () => loadAllData())
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_audit_logs' }, (payload) => {
+          if (!state.logs.some(l => l.id === payload.new.id)) {
+            state.logs.unshift(payload.new);
+            if (!document.getElementById('admin-app').classList.contains('hidden')) {
+              renderLogsSection();
+            }
+          }
+        })
+        .subscribe();
+    }
+
+    function updateConnectionIndicators(connected) {
+      const gatePill = document.getElementById('gate-db-pill');
+      const connBadge = document.getElementById('conn-badge');
+      const connDot = document.getElementById('conn-dot');
+      const connText = document.getElementById('conn-text');
+      const cfgBadge = document.getElementById('cfg-badge');
+
+      if (connected) {
+        gatePill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-neonGreen/15 text-neonGreen border border-neonGreen/40';
+        gatePill.textContent = 'Supabase Online';
+        connBadge.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-neonGreen/15 border-neonGreen/50 text-neonGreen live-badge';
+        connDot.className = 'w-2 h-2 rounded-full bg-neonGreen animate-ping';
+        connText.textContent = 'Ao Vivo';
+        cfgBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-neonGreen/20 text-neonGreen border border-neonGreen/40';
+        cfgBadge.textContent = 'Conectado';
+      } else {
+        gatePill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40';
+        gatePill.textContent = 'Modo Local';
+        connBadge.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-graphite border-amber-500/40 text-amber-300';
+        connDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        connText.textContent = 'Local';
+        cfgBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        cfgBadge.textContent = 'Modo Local';
+      }
+    }
+
+    // =========================================================================
+    // 4. AUTENTICAÇÃO DO GATE & PRIMEIRO SETUP
+    // =========================================================================
+    function switchGateMode(mode) {
+      const loginForm = document.getElementById('gate-login-form');
+      const setupForm = document.getElementById('gate-setup-form');
+      const btnLogin = document.getElementById('gate-tab-login');
+      const btnSetup = document.getElementById('gate-tab-setup');
+
+      if (mode === 'setup') {
+        loginForm.classList.add('hidden');
+        setupForm.classList.remove('hidden');
+        btnSetup.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-neonGreen text-black';
+        btnLogin.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-graphiteLight text-zinc-300 border border-borderDark';
+      } else {
+        setupForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        btnLogin.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-neonPurple text-white';
+        btnSetup.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-graphiteLight text-zinc-300 border border-borderDark';
+      }
+    }
+
+    function openDirectConfigFromGate() {
+      state.actor = { username: 'setup-temporario', display_name: 'Configuração Inicial', role: 'admin' };
+      unlockAdminPanel();
+      switchTab('config');
+    }
+
+    async function handleGateLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('gate-username').value.trim().toLowerCase();
+      const password = document.getElementById('gate-password').value;
+      const errEl = document.getElementById('gate-error');
+      errEl.classList.add('hidden');
+
+      try {
+        const hash = await sha256Hex(password);
+        let found = null;
+
+        if (state.isConnected && state.supabaseClient) {
+          const { data, error } = await state.supabaseClient
+            .from('family_users')
+            .select('*')
+            .eq('username', username)
+            .maybeSingle();
+          if (error) throw error;
+          found = data;
+        } else {
+          found = state.users.find(u => u.username.toLowerCase() === username);
+        }
+
+        if (!found || found.password_hash !== hash) {
+          await recordAuditLog('security', 'acessos', 'admin_login_failed', `Falha de login administrativo para: ${username}`);
+          throw new Error('Usuário ou senha inválidos.');
+        }
+
+        if (found.status === 'bloqueado' || found.active === false) {
+          await recordAuditLog('security', 'acessos', 'admin_login_blocked', `Conta bloqueada tentou acessar painel: ${username}`);
+          throw new Error('Este usuário está bloqueado.');
+        }
+
+        const mods = found.allowed_modules || found.permissions || {};
+        if (found.role !== 'admin' && mods.acessos !== true && mods.admin !== true) {
+          await recordAuditLog('security', 'acessos', 'admin_login_denied', `Usuário sem permissão administrativa: ${username}`);
+          throw new Error('Este usuário não tem permissão para gerenciar acessos.');
+        }
+
+        state.actor = found;
+        localStorage.setItem('familiahub_session', JSON.stringify(found));
+        await registerSessionRecord(found);
+        await recordAuditLog('info', 'acessos', 'admin_login_success', `Acesso administrativo liberado para ${found.display_name}`);
+        await unlockAdminPanel();
+      } catch (err) {
+        errEl.textContent = err.message || 'Erro ao autenticar.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function handleFirstSetup(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('setup-fullname').value.trim();
+      const displayName = document.getElementById('setup-display').value.trim();
+      const username = document.getElementById('setup-username').value.trim().toLowerCase().replace(/\s+/g, '.');
+      const password = document.getElementById('setup-password').value;
+      const errEl = document.getElementById('setup-error');
+      errEl.classList.add('hidden');
+
+      try {
+        // Permite setup livre se ainda não existir nenhum admin
+        const existingAdmin = state.users.find(u => u.role === 'admin' && u.status !== 'bloqueado');
+        if (existingAdmin) {
+          throw new Error('Já existe um administrador cadastrado. Use a aba "Entrar como Admin".');
+        }
+
+        const hash = await sha256Hex(password);
+        const newAdmin = {
+          id: 'usr-' + Date.now(),
+          full_name: fullName,
+          display_name: displayName,
+          username,
+          password_hash: hash,
+          role: 'admin',
+          status: 'ativo',
+          avatar_color: '#a855f7',
+          allowed_modules: { eventos: true, gallery: true, galeria: true, mural: true, acessos: true },
+          created_at: new Date().toISOString(),
+          last_login: new Date().toISOString()
+        };
+
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('family_users').insert(newAdmin);
+          if (error) throw error;
+        }
+
+        state.users.unshift(newAdmin);
+        state.actor = newAdmin;
+        saveLocalCaches();
+        localStorage.setItem('familiahub_session', JSON.stringify(newAdmin));
+        await registerSessionRecord(newAdmin);
+        await recordAuditLog('info', 'acessos', 'first_admin_created', `Primeiro administrador criado: ${displayName} (${username})`);
+        await unlockAdminPanel();
+        showToast('Administrador criado com sucesso!', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Erro no setup inicial.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function registerSessionRecord(user) {
+      const sessObj = {
+        id: 'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        user_id: user.id,
+        username: user.username,
+        device_info: summarizeDevice(navigator.userAgent),
+        status: 'active',
+        created_at: new Date().toISOString()
+      };
+
+      state.sessions.unshift(sessObj);
+      saveLocalCaches();
+
+      if (state.isConnected && state.supabaseClient) {
+        try {
+          await state.supabaseClient.from('family_sessions').insert(sessObj);
+          await state.supabaseClient.from('family_users').update({ last_login: new Date().toISOString() }).eq('id', user.id);
+        } catch {}
+      }
+    }
+
+    async function unlockAdminPanel() {
+      document.getElementById('admin-gate').classList.add('hidden');
+      document.getElementById('admin-app').classList.remove('hidden');
+      document.getElementById('mobile-nav').classList.remove('hidden');
+      document.getElementById('header-actor-label').textContent = `Logado como ${state.actor?.display_name || state.actor?.username || 'Admin'}`;
+
+      switchTab('users');
+      renderUsersList();
+      renderSessionsList();
+      renderLogsSection();
+    }
+
+    async function handleAdminLogout() {
+      await recordAuditLog('info', 'acessos', 'admin_logout', `Logout administrativo de ${state.actor?.username || 'admin'}`);
+      state.actor = null;
+      localStorage.removeItem('familiahub_session');
+      document.getElementById('admin-app').classList.add('hidden');
+      document.getElementById('mobile-nav').classList.add('hidden');
+      document.getElementById('admin-gate').classList.remove('hidden');
+      showToast('Sessão encerrada.', 'info');
+    }
+
+    // =========================================================================
+    // 5. NAVEGAÇÃO POR ABAS
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-desktop').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-desktop px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 bg-gradient-to-r from-neonCyan to-neonPurple text-white shadow-neon-purple'
+          : 'nav-desktop px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 text-zinc-400 hover:text-white hover:bg-white/5';
+      });
+
+      document.querySelectorAll('.nav-mobile').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-mobile flex flex-col items-center justify-center py-2 rounded-xl text-neonCyan bg-neonCyan/15'
+          : 'nav-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 6. ABA 1 — CRUD DE USUÁRIOS & PERMISSÕES ('family_users')
+    // =========================================================================
+    function applyRolePreset() {
+      const role = document.getElementById('usr-role').value;
+      document.getElementById('perm-eventos').checked = true;
+      document.getElementById('perm-galeria').checked = true;
+      document.getElementById('perm-mural').checked = true;
+      document.getElementById('perm-acessos').checked = (role === 'admin');
+    }
+
+    async function handleSaveUser(e) {
+      e.preventDefault();
+      const editId = document.getElementById('usr-edit-id').value;
+      const fullName = document.getElementById('usr-fullname').value.trim();
+      const displayName = document.getElementById('usr-display').value.trim();
+      const username = document.getElementById('usr-username').value.trim().toLowerCase().replace(/\s+/g, '.');
+      const rawPassword = document.getElementById('usr-password').value;
+      const role = document.getElementById('usr-role').value;
+      const status = document.getElementById('usr-status').value;
+      const avatarColor = document.getElementById('usr-color').value;
+
+      const allowedModules = {
+        eventos: document.getElementById('perm-eventos').checked,
+        galeria: document.getElementById('perm-galeria').checked,
+        mural: document.getElementById('perm-mural').checked,
+        acessos: document.getElementById('perm-acessos').checked
+      };
+
+      if (!editId && !rawPassword) {
+        showToast('Defina uma senha para o novo usuário.', 'error');
+        return;
+      }
+
+      const duplicate = state.users.find(u => u.username.toLowerCase() === username && u.id !== editId);
+      if (duplicate) {
+        showToast(`O login "${username}" já está em uso.`, 'error');
+        return;
+      }
+
+      try {
+        if (editId) {
+          const existing = state.users.find(u => u.id === editId);
+          if (!existing) return;
+          const passwordHash = rawPassword ? await sha256Hex(rawPassword) : existing.password_hash;
+
+          const updated = {
+            ...existing,
+            full_name: fullName,
+            display_name: displayName,
+            username,
+            password_hash: passwordHash,
+            role,
+            status,
+            avatar_color: avatarColor,
+            allowed_modules: allowedModules
+          };
+
+          if (state.isConnected && state.supabaseClient) {
+            const { error } = await state.supabaseClient.from('family_users').update(updated).eq('id', editId);
+            if (error) throw error;
+          }
+
+          state.users = state.users.map(u => u.id === editId ? updated : u);
+          saveLocalCaches();
+          await recordAuditLog('info', 'acessos', 'user_updated', `Usuário atualizado: ${displayName} (${username})`, { role, status, allowedModules });
+          showToast('Usuário atualizado!', 'success');
+        } else {
+          const passwordHash = await sha256Hex(rawPassword);
+          const created = {
+            id: 'usr-' + Date.now(),
+            full_name: fullName,
+            display_name: displayName,
+            username,
+            password_hash: passwordHash,
+            role,
+            status,
+            avatar_color: avatarColor,
+            allowed_modules: allowedModules,
+            created_at: new Date().toISOString(),
+            last_login: null
+          };
+
+          if (state.isConnected && state.supabaseClient) {
+            const { error } = await state.supabaseClient.from('family_users').insert(created);
+            if (error) throw error;
+          }
+
+          state.users.unshift(created);
+          saveLocalCaches();
+          await recordAuditLog('info', 'acessos', 'user_created', `Novo login criado: ${displayName} (${username})`, { role, status, allowedModules });
+          showToast('Novo acesso criado!', 'success');
+        }
+
+        resetUserForm();
+        renderUsersList();
+      } catch (err) {
+        await recordAuditLog('error', 'acessos', 'user_save_error', err?.message || 'Erro ao salvar usuário');
+        showToast(err?.message || 'Erro ao salvar usuário.', 'error');
+      }
+    }
+
+    function editUser(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+
+      document.getElementById('usr-edit-id').value = u.id;
+      document.getElementById('usr-fullname').value = u.full_name || '';
+      document.getElementById('usr-display').value = u.display_name || '';
+      document.getElementById('usr-username').value = u.username || '';
+      document.getElementById('usr-password').value = '';
+      document.getElementById('usr-pwd-label').textContent = 'Nova Senha (deixe em branco para manter)';
+      document.getElementById('usr-role').value = u.role || 'membro';
+      document.getElementById('usr-status').value = u.status || 'ativo';
+      document.getElementById('usr-color').value = u.avatar_color || '#06b6d4';
+
+      const mods = u.allowed_modules || {};
+      document.getElementById('perm-eventos').checked = mods.eventos !== false;
+      document.getElementById('perm-galeria').checked = mods.galeria !== false;
+      document.getElementById('perm-mural').checked = mods.mural !== false;
+      document.getElementById('perm-acessos').checked = mods.acessos === true || u.role === 'admin';
+
+      document.getElementById('user-form-title').textContent = `Editando: ${u.display_name}`;
+      document.getElementById('user-submit-label').textContent = 'Atualizar Usuário';
+      document.getElementById('user-form-cancel-edit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetUserForm() {
+      document.getElementById('user-form').reset();
+      document.getElementById('usr-edit-id').value = '';
+      document.getElementById('usr-pwd-label').textContent = 'Senha *';
+      document.getElementById('usr-color').value = '#06b6d4';
+      document.getElementById('user-form-title').textContent = 'Novo Acesso Familiar';
+      document.getElementById('user-submit-label').textContent = 'Salvar Usuário';
+      document.getElementById('user-form-cancel-edit').classList.add('hidden');
+      applyRolePreset();
+    }
+
+    async function toggleUserStatus(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      const nextStatus = u.status === 'bloqueado' ? 'ativo' : 'bloqueado';
+
+      try {
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('family_users').update({ status: nextStatus }).eq('id', userId);
+          if (error) throw error;
+        }
+        u.status = nextStatus;
+        saveLocalCaches();
+        await recordAuditLog('security', 'acessos', 'user_status_changed', `Status de ${u.username} alterado para ${nextStatus}`);
+        renderUsersList();
+        showToast(`Usuário ${nextStatus === 'ativo' ? 'ativado' : 'bloqueado'}!`, 'info');
+      } catch (err) {
+        showToast('Erro ao alterar status: ' + err.message, 'error');
+      }
+    }
+
+    function openResetPasswordModal(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      document.getElementById('reset-pwd-user-id').value = u.id;
+      document.getElementById('reset-pwd-subtitle').textContent = `Definindo nova senha para ${u.display_name} (@${u.username})`;
+      document.getElementById('reset-pwd-input').value = '';
+      document.getElementById('reset-pwd-modal').classList.remove('hidden');
+    }
+
+    async function handleQuickPasswordReset(e) {
+      e.preventDefault();
+      const userId = document.getElementById('reset-pwd-user-id').value;
+      const newPwd = document.getElementById('reset-pwd-input').value;
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+
+      try {
+        const hash = await sha256Hex(newPwd);
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('family_users').update({ password_hash: hash }).eq('id', userId);
+          if (error) throw error;
+        }
+        u.password_hash = hash;
+        saveLocalCaches();
+        document.getElementById('reset-pwd-modal').classList.add('hidden');
+        await recordAuditLog('security', 'acessos', 'password_reset', `Senha redefinida para ${u.username}`);
+        showToast('Senha redefinida com sucesso!', 'success');
+      } catch (err) {
+        showToast('Erro ao redefinir senha: ' + err.message, 'error');
+      }
+    }
+
+    function confirmDeleteUser(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      openConfirm('Excluir Usuário', `Tem certeza que deseja remover permanentemente o login "${u.username}"?`, async () => {
+        try {
+          if (state.isConnected && state.supabaseClient) {
+            const { error } = await state.supabaseClient.from('family_users').delete().eq('id', userId);
+            if (error) throw error;
+          }
+          state.users = state.users.filter(x => x.id !== userId);
+          saveLocalCaches();
+          await recordAuditLog('security', 'acessos', 'user_deleted', `Usuário excluído: ${u.username}`);
+          renderUsersList();
+          showToast('Usuário excluído.', 'info');
+        } catch (err) {
+          showToast('Erro ao excluir: ' + err.message, 'error');
+        }
+      });
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById('users-list-container');
+      const query = (document.getElementById('usr-search').value || '').toLowerCase().trim();
+      const roleFilter = document.getElementById('usr-filter-role').value;
+      const statusFilter = document.getElementById('usr-filter-status').value;
+
+      const filtered = state.users.filter(u => {
+        if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+        if (statusFilter !== 'all' && (u.status || 'ativo') !== statusFilter) return false;
+        if (query) {
+          const hay = `${u.full_name} ${u.display_name} ${u.username}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="card-panel rounded-3xl p-10 text-center space-y-2">
+            <i class="ph-duotone ph-users text-4xl text-zinc-500"></i>
+            <p class="text-sm font-bold text-zinc-300">Nenhum usuário encontrado</p>
+            <p class="text-xs text-zinc-500">Cadastre um familiar ao lado ou ajuste os filtros acima.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(u => {
+        const isBlocked = u.status === 'bloqueado';
+        const mods = u.allowed_modules || {};
+        const initials = (u.display_name || u.username || 'U').slice(0, 2).toUpperCase();
+        const roleBadge = u.role === 'admin'
+          ? 'bg-neonPurple/20 text-purple-300 border-neonPurple/40'
+          : u.role === 'editor'
+            ? 'bg-neonCyan/20 text-neonCyan border-neonCyan/40'
+            : 'bg-white/10 text-zinc-300 border-white/15';
+
+        return `
+          <div class="card-panel rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${isBlocked ? 'opacity-65' : ''}">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-white text-sm shrink-0 shadow-lg" style="background-color:${escapeHtml(u.avatar_color || '#06b6d4')}">
+                ${escapeHtml(initials)}
+              </div>
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="font-display font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(u.display_name)}</h4>
+                  <span class="text-xs font-mono text-zinc-400">@${escapeHtml(u.username)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${roleBadge}">${escapeHtml(u.role)}</span>
+                  ${isBlocked
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/20 text-red-300 border border-red-500/40">Bloqueado</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-neonGreen/15 text-neonGreen border border-neonGreen/40">Ativo</span>`
+                  }
+                </div>
+                <p class="text-xs text-zinc-400 truncate">${escapeHtml(u.full_name || '')} ${u.last_login ? `• Último login: ${new Date(u.last_login).toLocaleString('pt-BR')}` : ''}</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${mods.eventos !== false ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-neonOrange/15 text-neonOrange">Eventos</span>` : ''}
+                  ${mods.galeria !== false ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-neonCyan/15 text-neonCyan">Galeria</span>` : ''}
+                  ${mods.mural !== false ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-neonPurple/15 text-purple-300">Mural</span>` : ''}
+                  ${(mods.acessos === true || u.role === 'admin') ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-neonGreen/15 text-neonGreen">Acessos</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+              <button onclick="toggleUserStatus('${u.id}')" class="px-3 py-2 rounded-xl bg-graphiteLight hover:bg-zinc-800 border border-borderDark text-xs font-bold ${isBlocked ? 'text-neonGreen' : 'text-amber-300'}" title="${isBlocked ? 'Ativar' : 'Bloquear'}">
+                <i class="ph-bold ${isBlocked ? 'ph-check-circle' : 'ph-prohibit'}"></i>
+              </button>
+              <button onclick="openResetPasswordModal('${u.id}')" class="px-3 py-2 rounded-xl bg-graphiteLight hover:bg-zinc-800 border border-borderDark text-xs font-bold text-neonCyan" title="Resetar Senha">
+                <i class="ph-bold ph-key"></i>
+              </button>
+              <button onclick="editUser('${u.id}')" class="px-3 py-2 rounded-xl bg-graphiteLight hover:bg-zinc-800 border border-borderDark text-xs font-bold text-white" title="Editar">
+                <i class="ph-bold ph-pencil-simple"></i>
+              </button>
+              <button onclick="confirmDeleteUser('${u.id}')" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-300" title="Excluir">
+                <i class="ph-bold ph-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. ABA 2 — SESSÕES & SEGURANÇA ('family_sessions')
+    // =========================================================================
+    function renderSessionsList() {
+      const container = document.getElementById('sessions-list-container');
+      if (state.sessions.length === 0) {
+        container.innerHTML = `<div class="card-panel rounded-3xl p-10 text-center col-span-full text-xs text-zinc-400">Nenhuma sessão registrada ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.sessions.map(s => {
+        const isActive = s.status === 'active';
+        return `
+          <div class="card-panel rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-sm text-white">@${escapeHtml(s.username)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isActive ? 'bg-neonGreen/15 text-neonGreen border border-neonGreen/40' : 'bg-red-500/15 text-red-300 border border-red-500/40'}">
+                  ${isActive ? 'Ativa' : 'Revogada'}
+                </span>
+              </div>
+              <p class="text-xs text-zinc-300 truncate">${escapeHtml(s.device_info || 'Dispositivo')}</p>
+              <p class="text-[11px] text-zinc-500 font-mono">${new Date(s.created_at).toLocaleString('pt-BR')}</p>
+            </div>
+            ${isActive ? `
+              <button onclick="revokeSession('${s.id}', '${escapeHtml(s.username)}')" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-xs font-extrabold shrink-0">
+                Revogar
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function revokeSession(sessionId, username) {
+      try {
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('family_sessions').update({ status: 'revoked' }).eq('id', sessionId);
+          if (error) throw error;
+        }
+        state.sessions = state.sessions.map(s => s.id === sessionId ? { ...s, status: 'revoked' } : s);
+        saveLocalCaches();
+        await recordAuditLog('security', 'acessos', 'session_revoked', `Sessão revogada para @${username}`, { sessionId });
+        renderSessionsList();
+        showToast('Sessão revogada.', 'info');
+      } catch (err) {
+        showToast('Erro ao revogar sessão: ' + err.message, 'error');
+      }
+    }
+
+    function confirmGlobalLogout() {
+      openConfirm('Forçar Logout Geral', 'Deseja marcar todas as sessões ativas como revogadas e registrar um evento global de desconexão?', async () => {
+        try {
+          if (state.isConnected && state.supabaseClient) {
+            const { error } = await state.supabaseClient.from('family_sessions').update({ status: 'revoked' }).eq('status', 'active');
+            if (error) throw error;
+          }
+          state.sessions = state.sessions.map(s => ({ ...s, status: 'revoked' }));
+          saveLocalCaches();
+          await recordAuditLog('security', 'acessos', 'force_global_logout', 'Logout geral acionado pelo administrador');
+          renderSessionsList();
+          showToast('Todas as sessões foram revogadas!', 'success');
+        } catch (err) {
+          showToast('Erro no logout geral: ' + err.message, 'error');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. ABA 3 — LOG DE ERROS & EVENTOS ('family_audit_logs')
+    // =========================================================================
+    function renderLogsSection() {
+      const errorsCount = state.logs.filter(l => l.level === 'error').length;
+      const securityCount = state.logs.filter(l => l.level === 'security').length;
+      const loginsCount = state.logs.filter(l => (l.action || '').includes('login')).length;
+
+      document.getElementById('kpi-errors').textContent = errorsCount;
+      document.getElementById('kpi-security').textContent = securityCount;
+      document.getElementById('kpi-logins').textContent = loginsCount;
+      document.getElementById('kpi-total').textContent = state.logs.length;
+
+      renderLogsList();
+    }
+
+    function renderLogsList() {
+      const container = document.getElementById('logs-list-container');
+      const query = (document.getElementById('log-search').value || '').toLowerCase().trim();
+      const levelFilter = document.getElementById('log-level-filter').value;
+      const modFilter = document.getElementById('log-module-filter').value;
+
+      const filtered = state.logs.filter(l => {
+        if (levelFilter !== 'todos' && l.level !== levelFilter) return false;
+        const mod = (l.module || l.source || '').toLowerCase();
+        if (modFilter !== 'todos' && !mod.includes(modFilter)) return false;
+        if (query) {
+          const hay = `${l.message} ${l.action} ${l.actor || l.user_login || ''} ${JSON.stringify(l.details || {})}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="card-panel rounded-3xl p-10 text-center text-xs text-zinc-400">Nenhum registro de log encontrado para esse filtro.</div>`;
+        return;
+      }
+
+      const levelBadges = {
+        error: 'bg-red-500/20 text-neonRed border-red-500/40',
+        warn: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        security: 'bg-neonOrange/20 text-neonOrange border-neonOrange/40',
+        info: 'bg-neonCyan/15 text-neonCyan border-neonCyan/40'
+      };
+
+      container.innerHTML = filtered.map(l => {
+        const badge = levelBadges[l.level] || levelBadges.info;
+        const modLabel = l.module || l.source || 'sistema';
+        const actorLabel = l.actor || l.user_login || 'sistema';
+        const hasDetails = l.details && Object.keys(l.details).length > 0;
+
+        return `
+          <div class="card-panel rounded-2xl p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${badge}">${escapeHtml(l.level)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-graphiteLight text-zinc-300 border border-borderDark">${escapeHtml(modLabel)}</span>
+                <span class="text-xs font-mono font-bold text-purple-300">${escapeHtml(l.action)}</span>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+                <span>@${escapeHtml(actorLabel)}</span>
+                <span>•</span>
+                <span>${new Date(l.created_at).toLocaleString('pt-BR')}</span>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-white font-medium break-words">${escapeHtml(l.message)}</p>
+            ${hasDetails ? `
+              <details class="text-[11px] text-zinc-400">
+                <summary class="cursor-pointer hover:text-neonCyan font-bold">Ver detalhes técnicos / stacktrace</summary>
+                <pre class="mt-2 p-3 rounded-xl bg-[#09090b] border border-borderDark font-mono overflow-x-auto text-zinc-300">${escapeHtml(JSON.stringify(l.details, null, 2))}</pre>
+              </details>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function simulateTestLog() {
+      await recordAuditLog('warn', 'acessos', 'diagnostic_test', 'Teste manual de auditoria e captura de log acionado pelo administrador.', {
+        browser: navigator.userAgent,
+        supabaseConnected: state.isConnected
+      });
+      showToast('Registro de teste gravado nos logs!', 'success');
+    }
+
+    function exportLogsJson() {
+      const blob = new Blob([JSON.stringify(state.logs, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `familiahub-logs-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Arquivo .json exportado!', 'success');
+    }
+
+    function confirmClearOldLogs() {
+      openConfirm('Limpar Logs', 'Deseja limpar os registros de auditoria locais e do banco de dados?', async () => {
+        try {
+          if (state.isConnected && state.supabaseClient) {
+            const { error } = await state.supabaseClient.from('family_audit_logs').delete().neq('id', '');
+            if (error) throw error;
+          }
+          state.logs = [];
+          saveLocalCaches();
+          await recordAuditLog('info', 'acessos', 'logs_cleared', 'Histórico de logs limpo pelo administrador');
+          renderLogsSection();
+          showToast('Logs limpos com sucesso.', 'info');
+        } catch (err) {
+          showToast('Erro ao limpar logs: ' + err.message, 'error');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. ABA 4 — CONFIGURAÇÃO SUPABASE & SQL
+    // =========================================================================
+    async function saveAndTestSupabase() {
+      const url = sanitizeUrl(document.getElementById('cfg-sb-url').value);
+      const key = sanitizeKey(document.getElementById('cfg-sb-key').value);
+
+      if (!url || !key) {
+        showToast('Preencha a Project URL e a Key do Supabase.', 'error');
+        return;
+      }
+
+      localStorage.setItem('familiahub_sb_url', url);
+      localStorage.setItem('familiahub_sb_key', key);
+      await connectSupabase(url, key, true);
+    }
+
+    function copySqlScript() {
+      copyText(document.getElementById('access-sql-code').textContent, 'SQL de Acessos, Sessões e Logs copiado!');
+    }
+
+    function copyMagicLink() {
+      const url = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const key = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const params = new URLSearchParams();
+      if (url) params.set('sbUrl', url);
+      if (key) params.set('sbKey', key);
+      copyText(`${window.location.origin}${window.location.pathname}?${params.toString()}`, 'Link Mágico copiado!');
+    }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg || 'Copiado!', 'success'); }
+      catch { showToast('Não foi possível copiar.', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    function openConfirm(title, msg, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      modal.classList.remove('hidden');
+      const close = () => modal.classList.add('hidden');
+      document.getElementById('confirm-cancel').onclick = close;
+      document.getElementById('confirm-ok').onclick = () => { close(); onConfirm(); };
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        success: 'bg-[#0f291e] border-neonGreen text-neonGreen',
+        error: 'bg-[#2b1117] border-neonRed text-red-300',
+        info: 'bg-[#121e2b] border-neonCyan text-neonCyan'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs font-bold ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

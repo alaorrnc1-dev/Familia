@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FamíliaHub • Portal Principal do Ecossistema</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 com fallback automático -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            carbon: '#09090b',
+            graphite: '#13131a',
+            graphiteLight: '#1c1c26',
+            neonOrange: '#ff5e00',
+            neonCyan: '#00f0ff',
+            neonGreen: '#00e676',
+            neonPurple: '#b5179e',
+            neonPink: '#ff2a85',
+            neonYellow: '#ffd60a',
+          },
+          boxShadow: {
+            'neon-orange': '0 0 22px rgba(255, 94, 0, 0.35)',
+            'neon-cyan': '0 0 22px rgba(0, 240, 255, 0.3)',
+            'neon-green': '0 0 22px rgba(0, 230, 118, 0.3)',
+            'neon-purple': '0 0 24px rgba(181, 23, 158, 0.38)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27273a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ff5e00; }
+
+    .text-gradient-hub {
+      background: linear-gradient(135deg, #ff5e00 0%, #ff2a85 45%, #00f0ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-card {
+      background: linear-gradient(180deg, rgba(28, 28, 38, 0.88) 0%, rgba(19, 19, 26, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .hub-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(0, 240, 255, 0.14);
+    }
+
+    .input-neon {
+      background-color: #0d0d12;
+      border: 1px solid #27273a;
+      color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .input-neon:focus {
+      outline: none;
+      border-color: #00f0ff;
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(0, 230, 118, 0.4); }
+      50% { border-color: rgba(0, 230, 118, 0.95); }
+    }
+    .live-pulse { animation: pulse-border 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: GATE DE LOGIN SEGURO DA FAMÍLIA                               -->
+  <!-- ===================================================================== -->
+  <section id="login-screen" class="flex-1 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <!-- Glow decorativo -->
+    <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-neonOrange/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-neonCyan/15 blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-md space-y-5 relative z-10">
+      <!-- Brand Header -->
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-neonOrange via-neonPink to-neonCyan flex items-center justify-center mx-auto shadow-neon-orange">
+          <i class="ph-fill ph-shield-check text-white text-3xl"></i>
+        </div>
+        <h1 class="font-display text-3xl font-extrabold tracking-tight text-white">
+          Família<span class="text-gradient-hub">Hub</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-zinc-400">Acesso restrito aos membros autorizados da família</p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="bg-graphite border border-white/10 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-neonCyan flex items-center gap-1.5">
+            <i class="ph-fill ph-lock-key"></i> Autenticação
+          </span>
+          <span id="login-db-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+            Modo Local
+          </span>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Usuário / Login</label>
+            <div class="relative">
+              <i class="ph-bold ph-user absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-lg"></i>
+              <input type="text" id="login-username" required autocomplete="username" placeholder="Ex: admin ou tia.helena" class="input-neon w-full pl-10 pr-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Senha</label>
+            <div class="relative">
+              <i class="ph-bold ph-password absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-lg"></i>
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="input-neon w-full pl-10 pr-11 py-3 rounded-xl text-sm" />
+              <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1" title="Mostrar/Ocultar senha">
+                <i id="pwd-eye-icon" class="ph-bold ph-eye text-lg"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error-box" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-300 font-semibold"></div>
+
+          <button type="submit" id="login-submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 text-white font-extrabold text-sm shadow-neon-orange flex items-center justify-center gap-2 transition-all active:scale-95">
+            <i class="ph-bold ph-sign-in text-lg"></i>
+            <span>Entrar no Ecossistema</span>
+          </button>
+        </form>
+
+        <!-- Emergency / First Setup Helper -->
+        <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button type="button" onclick="openConfigModal()" class="text-neonCyan hover:underline font-bold flex items-center gap-1">
+            <i class="ph-bold ph-database"></i> Configurar Supabase / Cloudinary
+          </button>
+          <a href="./acessos.html" class="text-zinc-400 hover:text-white font-semibold flex items-center gap-1">
+            <i class="ph-bold ph-user-gear"></i> Painel de Acessos
+          </a>
+        </div>
+
+        <div id="local-fallback-hint" class="p-3 rounded-2xl bg-[#0d0d12] border border-white/10 text-[11px] text-zinc-400 leading-relaxed">
+          <strong class="text-zinc-200">Primeiro acesso local:</strong> se o Supabase ainda não estiver conectado, entre com usuário <code class="text-neonGreen">admin</code> e senha <code class="text-neonGreen">familia123</code> para configurar o banco e criar os logins.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: HUB PRINCIPAL DO ECOSSISTEMA (AUTENTICADO)                    -->
+  <!-- ===================================================================== -->
+  <div id="hub-screen" class="hidden flex-1 flex flex-col pb-12">
+
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-xl border-b border-white/10">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonOrange via-neonPink to-neonCyan flex items-center justify-center shadow-neon-orange">
+            <i class="ph-fill ph-house-line text-white text-xl"></i>
+          </div>
+          <div>
+            <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight leading-none">
+              Família<span class="text-gradient-hub">Hub</span>
+            </h1>
+            <p class="text-[11px] text-zinc-400 font-medium mt-0.5">Central Integrada da Família</p>
+          </div>
+        </div>
+
+        <!-- User Info & Quick Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="hub-connection-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-bold items-center gap-1.5 border bg-graphite border-amber-500/40 text-amber-300">
+            <span id="hub-connection-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="hub-connection-text">Local</span>
+          </span>
+
+          <button onclick="openConfigModal()" class="p-2.5 rounded-xl bg-graphite hover:bg-graphiteLight text-zinc-300 hover:text-neonCyan border border-white/10 transition-all" title="Configurar Supabase & Cloudinary">
+            <i class="ph-bold ph-gear-six text-lg"></i>
+          </button>
+
+          <button onclick="handleLogout()" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/40 text-xs font-extrabold flex items-center gap-1.5 transition-all">
+            <i class="ph-bold ph-sign-out text-base"></i>
+            <span class="hidden sm:inline">Sair</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-6 space-y-7">
+
+      <!-- Welcome Banner -->
+      <section class="relative overflow-hidden rounded-3xl p-6 sm:p-7 border border-white/10 bg-gradient-to-br from-[#1b1224] via-[#13131a] to-[#0f1d26]">
+        <div class="absolute -right-14 -top-14 w-56 h-56 rounded-full bg-neonPurple/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-14 -bottom-14 w-56 h-56 rounded-full bg-neonOrange/15 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="user-role-badge" class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-neonCyan/20 text-neonCyan border border-neonCyan/40">
+                Membro
+              </span>
+              <span id="user-username-tag" class="text-xs font-mono text-zinc-400">@usuario</span>
+            </div>
+            <h2 id="welcome-heading" class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+              Olá, Familiar! 👋
+            </h2>
+            <p class="text-xs sm:text-sm text-zinc-300 max-w-2xl">
+              Escolha um dos módulos abaixo para acompanhar a agenda de encontros, postar fotos em alta resolução ou conversar no mural da família.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="copyEcosystemMagicLink()" class="px-4 py-2.5 rounded-2xl bg-neonPurple/20 hover:bg-neonPurple/30 text-purple-200 border border-neonPurple/50 text-xs font-extrabold flex items-center gap-1.5 transition-all">
+              <i class="ph-bold ph-share-network text-base"></i> Copiar Link Mágico
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- MENUS / CARDS DOS SUBSITES DO ECOSSISTEMA                         -->
+      <!-- ================================================================= -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="ph-fill ph-squares-four text-neonOrange"></i> Módulos do Ecossistema
+          </h3>
+          <span class="text-xs text-zinc-400">Permissões aplicadas ao seu perfil</span>
+        </div>
+
+        <div id="modules-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Renderizado via JS conforme permissões -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- RESUMO RÁPIDO EM TEMPO REAL (EVENTOS, FOTOS E MURAL)              -->
+      <!-- ================================================================= -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        <!-- Próximos Eventos -->
+        <div class="bg-graphite border border-white/10 rounded-3xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <h4 class="font-display font-extrabold text-base text-white flex items-center gap-2">
+                <i class="ph-fill ph-calendar-star text-neonOrange text-lg"></i> Próximos Eventos
+              </h4>
+              <span id="stat-events-count" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-neonOrange/15 text-neonOrange">0</span>
+            </div>
+            <div id="live-events-list" class="space-y-2.5">
+              <p class="text-xs text-zinc-500">Carregando eventos...</p>
+            </div>
+          </div>
+          <button onclick="navigateToModule('eventos.html', 'events')" class="w-full py-2.5 rounded-xl bg-neonOrange/15 hover:bg-neonOrange/25 text-neonOrange border border-neonOrange/40 text-xs font-extrabold transition-all">
+            Abrir Agenda Completa →
+          </button>
+        </div>
+
+        <!-- Últimas Fotos -->
+        <div class="bg-graphite border border-white/10 rounded-3xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <h4 class="font-display font-extrabold text-base text-white flex items-center gap-2">
+                <i class="ph-fill ph-images text-neonCyan text-lg"></i> Últimas Fotos
+              </h4>
+              <span id="stat-photos-count" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-neonCyan/15 text-neonCyan">0</span>
+            </div>
+            <div id="live-photos-grid" class="grid grid-cols-3 gap-2">
+              <p class="text-xs text-zinc-500 col-span-3">Carregando fotos...</p>
+            </div>
+          </div>
+          <button onclick="navigateToModule('galeria.html', 'gallery')" class="w-full py-2.5 rounded-xl bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan border border-neonCyan/40 text-xs font-extrabold transition-all">
+            Abrir Galeria de Fotos →
+          </button>
+        </div>
+
+        <!-- Últimos Recados do Mural -->
+        <div class="bg-graphite border border-white/10 rounded-3xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <h4 class="font-display font-extrabold text-base text-white flex items-center gap-2">
+                <i class="ph-fill ph-chats-teardrop text-neonPurple text-lg"></i> Últimos Recados
+              </h4>
+              <span id="stat-posts-count" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-neonPurple/20 text-purple-300">0</span>
+            </div>
+            <div id="live-posts-list" class="space-y-2.5">
+              <p class="text-xs text-zinc-500">Carregando mural...</p>
+            </div>
+          </div>
+          <button onclick="navigateToModule('mural.html', 'mural')" class="w-full py-2.5 rounded-xl bg-neonPurple/20 hover:bg-neonPurple/30 text-purple-200 border border-neonPurple/40 text-xs font-extrabold transition-all">
+            Abrir Chat & Mural →
+          </button>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE CONFIGURAÇÃO DO ECOSSISTEMA (SUPABASE + CLOUDINARY)          -->
+  <!-- ===================================================================== -->
+  <div id="config-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-graphite border border-white/15 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl my-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-neonCyan/15 text-neonCyan flex items-center justify-center text-xl">
+            <i class="ph-fill ph-database"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-extrabold text-white">Configuração do Ecossistema</h3>
+            <p class="text-xs text-zinc-400">Compartilhada automaticamente com todos os subsites</p>
+          </div>
+        </div>
+        <button onclick="closeConfigModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-zinc-300">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1">Supabase Project URL</label>
+          <input type="url" id="cfg-sb-url" placeholder="https://seu-projeto.supabase.co" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1">Supabase Publishable Key (sb_publishable_...) ou Anon Key (eyJ...)</label>
+          <input type="text" id="cfg-sb-key" placeholder="sb_publishable_... ou eyJ..." class="input-neon w-full px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1">Cloudinary Cloud Name</label>
+            <input type="text" id="cfg-cld-cloud" placeholder="Ex: dxyz123abc" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1">Cloudinary Upload Preset</label>
+            <input type="text" id="cfg-cld-preset" placeholder="Ex: familiahub_unsigned" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <button type="button" onclick="copyEcosystemMagicLink()" class="px-4 py-2.5 rounded-xl bg-neonPurple/20 text-purple-200 border border-neonPurple/40 text-xs font-bold flex items-center gap-1.5">
+          <i class="ph-bold ph-link"></i> Copiar Link Mágico
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeConfigModal()" class="px-4 py-2.5 rounded-xl bg-graphiteLight text-zinc-300 text-xs font-bold">
+            Fechar
+          </button>
+          <button type="button" onclick="saveEcosystemConfig()" class="px-5 py-2.5 rounded-xl bg-neonGreen text-black text-xs font-extrabold shadow-neon-green">
+            Salvar & Conectar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO GLOBAL, CONSTANTES & FALLBACK DE EMERGÊNCIA
+    // =========================================================================
+    const DEFAULT_LOCAL_USERS = [
+      {
+        id: 'usr-admin-local',
+        username: 'admin',
+        display_name: 'Administrador da Família',
+        // SHA-256 de "familia123"
+        password_hash: '8e1791188a5d8e5f9c370c38104103784664a9a80c5c750e3c78223714d3d5b2',
+        role: 'admin',
+        active: true,
+        permissions: { events: true, gallery: true, mural: true, admin: true }
+      }
+    ];
+
+    const state = {
+      supabaseClient: null,
+      realtimeChannel: null,
+      isConnected: false,
+      currentUser: null,
+      events: [],
+      photos: [],
+      posts: []
+    };
+
+    function sanitizeUrl(u) { return (u || '').trim().replace(/\/+$/, ''); }
+    function sanitizeKey(k) { return (k || '').trim().replace(/\s+/g, ''); }
+
+    // =========================================================================
+    // 2. AUDITORIA GLOBAL & CAPTURA DE ERROS (family_audit_logs)
+    // =========================================================================
+    async function logAudit(level, source, action, message, details = {}) {
+      const entry = {
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        level, // 'info' | 'warn' | 'error' | 'security'
+        source,
+        action,
+        message: String(message || '').slice(0, 500),
+        user_login: state.currentUser?.username || 'anonimo',
+        details,
+        created_at: new Date().toISOString()
+      };
+
+      // Salva também em buffer local para visualização imediata no acessos.html
+      try {
+        const localLogs = JSON.parse(localStorage.getItem('familiahub_audit_logs') || '[]');
+        localLogs.unshift(entry);
+        localStorage.setItem('familiahub_audit_logs', JSON.stringify(localLogs.slice(0, 200)));
+      } catch {}
+
+      if (state.isConnected && state.supabaseClient) {
+        try {
+          await state.supabaseClient.from('family_audit_logs').insert(entry);
+        } catch (err) {
+          console.warn('Falha ao gravar log no Supabase:', err);
+        }
+      }
+    }
+
+    window.onerror = function (msg, url, line, col, error) {
+      logAudit('error', 'index.html', 'window.onerror', msg, {
+        url,
+        line,
+        col,
+        stack: error?.stack ? String(error.stack).slice(0, 600) : ''
+      });
+    };
+
+    window.addEventListener('unhandledrejection', function (event) {
+      const reason = event.reason;
+      logAudit('error', 'index.html', 'unhandledrejection', reason?.message || String(reason), {
+        stack: reason?.stack ? String(reason.stack).slice(0, 600) : ''
+      });
+    });
+
+    // =========================================================================
+    // 3. HASH SHA-256 VIA WEB CRYPTO API
+    // =========================================================================
+    async function sha256Hex(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // =========================================================================
+    // 4. INICIALIZAÇÃO & SESSÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Captura parâmetros de Link Mágico se presentes na URL
+      const params = new URLSearchParams(window.location.search);
+      const qSbUrl = sanitizeUrl(params.get('sbUrl') || params.get('sb_url') || params.get('url'));
+      const qSbKey = sanitizeKey(params.get('sbKey') || params.get('sb_key') || params.get('key'));
+      const qCldCloud = sanitizeKey(params.get('cldCloud') || params.get('cld_cloud'));
+      const qCldPreset = sanitizeKey(params.get('cldPreset') || params.get('cld_preset'));
+
+      if (qSbUrl && qSbKey) {
+        localStorage.setItem('familiahub_sb_url', qSbUrl);
+        localStorage.setItem('familiahub_sb_key', qSbKey);
+      }
+      if (qCldCloud) localStorage.setItem('familiahub_cld_cloud', qCldCloud);
+      if (qCldPreset) localStorage.setItem('familiahub_cld_preset', qCldPreset);
+
+      if (qSbUrl || qSbKey || qCldCloud || qCldPreset) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('Configurações do ecossistema aplicadas!', 'success');
+      }
+
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const cldCloud = sanitizeKey(localStorage.getItem('familiahub_cld_cloud'));
+      const cldPreset = sanitizeKey(localStorage.getItem('familiahub_cld_preset'));
+
+      document.getElementById('cfg-sb-url').value = sbUrl;
+      document.getElementById('cfg-sb-key').value = sbKey;
+      document.getElementById('cfg-cld-cloud').value = cldCloud;
+      document.getElementById('cfg-cld-preset').value = cldPreset;
+
+      if (sbUrl && sbKey) {
+        await initSupabase(sbUrl, sbKey);
+      } else {
+        updateConnectionBadges(false);
+      }
+
+      // Restaura sessão ativa se existir
+      await restoreActiveSession();
+    });
+
+    async function initSupabase(url, key) {
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('SDK do Supabase não carregou.');
+        }
+
+        state.supabaseClient = window.supabase.createClient(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { apikey: key } }
+        });
+
+        // Testa conexão rápida
+        const { error } = await state.supabaseClient.from('family_users').select('id').limit(1);
+        if (error) throw error;
+
+        state.isConnected = true;
+        updateConnectionBadges(true);
+      } catch (err) {
+        console.warn('Supabase ainda não configurado ou tabela family_users ausente:', err);
+        state.isConnected = false;
+        updateConnectionBadges(false);
+        await logAudit('warn', 'index.html', 'supabase_init_fallback', err?.message || 'Fallback local ativo');
+      }
+    }
+
+    function updateConnectionBadges(connected) {
+      const loginBadge = document.getElementById('login-db-badge');
+      const hubBadge = document.getElementById('hub-connection-badge');
+      const hubDot = document.getElementById('hub-connection-dot');
+      const hubText = document.getElementById('hub-connection-text');
+
+      if (connected) {
+        loginBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neonGreen/15 text-neonGreen border border-neonGreen/40';
+        loginBadge.textContent = 'Supabase Conectado';
+        hubBadge.className = 'hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-bold items-center gap-1.5 border bg-neonGreen/15 border-neonGreen/50 text-neonGreen live-pulse';
+        hubDot.className = 'w-2 h-2 rounded-full bg-neonGreen animate-ping';
+        hubText.textContent = 'Realtime Ao Vivo';
+      } else {
+        loginBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40';
+        loginBadge.textContent = 'Modo Local';
+        hubBadge.className = 'hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-bold items-center gap-1.5 border bg-graphite border-amber-500/40 text-amber-300';
+        hubDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        hubText.textContent = 'Modo Local';
+      }
+    }
+
+    async function restoreActiveSession() {
+      const raw = localStorage.getItem('familiahub_session');
+      if (!raw) return;
+
+      try {
+        const session = JSON.parse(raw);
+        if (!session || !session.username) return;
+
+        // Se conectado ao Supabase, revalida se o usuário continua ativo
+        if (state.isConnected && state.supabaseClient) {
+          const { data, error } = await state.supabaseClient
+            .from('family_users')
+            .select('*')
+            .eq('username', session.username)
+            .maybeSingle();
+
+          if (error || !data || data.active === false) {
+            localStorage.removeItem('familiahub_session');
+            await logAudit('security', 'index.html', 'session_revoked', `Sessão encerrada ou usuário inativo: ${session.username}`);
+            return;
+          }
+          state.currentUser = data;
+        } else {
+          state.currentUser = session;
+        }
+
+        localStorage.setItem('familiahub_username', state.currentUser.display_name || state.currentUser.username);
+        enterHub();
+      } catch {
+        localStorage.removeItem('familiahub_session');
+      }
+    }
+
+    // =========================================================================
+    // 5. LOGIN & LOGOUT
+    // =========================================================================
+    function togglePasswordVisibility() {
+      const pwd = document.getElementById('login-password');
+      const icon = document.getElementById('pwd-eye-icon');
+      if (pwd.type === 'password') {
+        pwd.type = 'text';
+        icon.className = 'ph-bold ph-eye-slash text-lg';
+      } else {
+        pwd.type = 'password';
+        icon.className = 'ph-bold ph-eye text-lg';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const errBox = document.getElementById('login-error-box');
+      const btn = document.getElementById('login-submit-btn');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+
+      try {
+        const pwdHash = await sha256Hex(password);
+        let authenticatedUser = null;
+
+        if (state.isConnected && state.supabaseClient) {
+          const { data, error } = await state.supabaseClient
+            .from('family_users')
+            .select('*')
+            .eq('username', username)
+            .maybeSingle();
+
+          if (error) throw error;
+
+          if (!data) {
+            await logAudit('security', 'index.html', 'login_failed', `Usuário inexistente: ${username}`);
+            throw new Error('Usuário ou senha inválidos.');
+          }
+          if (data.active === false) {
+            await logAudit('security', 'index.html', 'login_blocked', `Tentativa de acesso com conta desativada: ${username}`);
+            throw new Error('Este acesso foi desativado pelo administrador da família.');
+          }
+          if (data.password_hash !== pwdHash) {
+            await logAudit('security', 'index.html', 'login_failed', `Senha incorreta para: ${username}`);
+            throw new Error('Usuário ou senha inválidos.');
+          }
+
+          authenticatedUser = data;
+
+          // Atualiza último login e registra sessão
+          await state.supabaseClient
+            .from('family_users')
+            .update({ last_login_at: new Date().toISOString() })
+            .eq('id', data.id);
+
+          await state.supabaseClient.from('family_sessions').insert({
+            id: 'sess-' + Date.now(),
+            user_id: data.id,
+            username: data.username,
+            display_name: data.display_name,
+            user_agent: navigator.userAgent.slice(0, 180),
+            created_at: new Date().toISOString()
+          });
+        } else {
+          // Fallback local (usa usuários locais salvos ou admin/familia123)
+          const localUsers = JSON.parse(localStorage.getItem('familiahub_local_users') || 'null') || DEFAULT_LOCAL_USERS;
+          const found = localUsers.find(u => u.username.toLowerCase() === username);
+          if (!found || found.active === false || found.password_hash !== pwdHash) {
+            await logAudit('security', 'index.html', 'local_login_failed', `Falha de login local: ${username}`);
+            throw new Error('Usuário ou senha inválidos (no modo local inicial use admin / familia123).');
+          }
+          authenticatedUser = found;
+        }
+
+        state.currentUser = authenticatedUser;
+        localStorage.setItem('familiahub_session', JSON.stringify(authenticatedUser));
+        localStorage.setItem('familiahub_username', authenticatedUser.display_name || authenticatedUser.username);
+
+        await logAudit('info', 'index.html', 'login_success', `Login realizado com sucesso por ${authenticatedUser.display_name} (${authenticatedUser.username})`);
+        document.getElementById('login-form').reset();
+        enterHub();
+        showToast(`Bem-vindo(a), ${authenticatedUser.display_name}!`, 'success');
+      } catch (err) {
+        errBox.textContent = err.message || 'Falha ao autenticar.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      const userLabel = state.currentUser?.username || 'usuario';
+      await logAudit('info', 'index.html', 'logout', `Logout efetuado por ${userLabel}`);
+      if (state.realtimeChannel && state.supabaseClient) {
+        state.supabaseClient.removeChannel(state.realtimeChannel);
+      }
+      state.currentUser = null;
+      localStorage.removeItem('familiahub_session');
+      document.getElementById('hub-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('Sessão encerrada com segurança.', 'info');
+    }
+
+    // =========================================================================
+    // 6. RENDERIZAÇÃO DO HUB, PERMISSÕES E RESUMO AO VIVO
+    // =========================================================================
+    async function enterHub() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('hub-screen').classList.remove('hidden');
+
+      const u = state.currentUser;
+      const roleLabels = { admin: 'Administrador', editor: 'Organizador / Editor', membro: 'Membro da Família' };
+      const roleColors = {
+        admin: 'bg-neonOrange/20 text-neonOrange border-neonOrange/50',
+        editor: 'bg-neonCyan/20 text-neonCyan border-neonCyan/50',
+        membro: 'bg-neonGreen/20 text-neonGreen border-neonGreen/50'
+      };
+
+      const roleBadge = document.getElementById('user-role-badge');
+      roleBadge.textContent = roleLabels[u.role] || 'Membro';
+      roleBadge.className = `px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border ${roleColors[u.role] || roleColors.membro}`;
+
+      document.getElementById('user-username-tag').textContent = `@${u.username}`;
+      document.getElementById('welcome-heading').textContent = `Olá, ${u.display_name || u.username}! 👋`;
+
+      renderEcosystemModules();
+      await loadLiveOverview();
+    }
+
+    function hasPermission(permKey) {
+      const u = state.currentUser;
+      if (!u) return false;
+      if (u.role === 'admin') return true;
+      if (permKey === 'admin') return u.role === 'admin';
+      const perms = u.permissions || { events: true, gallery: true, mural: true, admin: false };
+      return perms[permKey] !== false;
+    }
+
+    function renderEcosystemModules() {
+      const modules = [
+        {
+          key: 'events',
+          title: 'Eventos & RSVPs',
+          subtitle: 'Agenda completa, rotas GPS, rateios, vagas e confirmação de presença.',
+          href: 'eventos.html',
+          icon: 'ph-calendar-star',
+          accent: '#ff5e00',
+          bg: 'rgba(255, 94, 0, 0.16)',
+          border: 'rgba(255, 94, 0, 0.45)',
+          tag: 'Agenda'
+        },
+        {
+          key: 'gallery',
+          title: 'Galeria de Fotos',
+          subtitle: 'Álbum colaborativo em alta resolução integrado ao Cloudinary.',
+          href: 'galeria.html',
+          icon: 'ph-images',
+          accent: '#00f0ff',
+          bg: 'rgba(0, 240, 255, 0.15)',
+          border: 'rgba(0, 240, 255, 0.45)',
+          tag: 'Cloudinary'
+        },
+        {
+          key: 'mural',
+          title: 'Mural & Chat',
+          subtitle: 'Recados rápidos, avisos importantes, reações e comentários ao vivo.',
+          href: 'mural.html',
+          icon: 'ph-chats-teardrop',
+          accent: '#d946ef',
+          bg: 'rgba(217, 70, 239, 0.16)',
+          border: 'rgba(217, 70, 239, 0.45)',
+          tag: 'Realtime'
+        },
+        {
+          key: 'admin',
+          title: 'Acessos & Logs',
+          subtitle: 'Gerencie logins, senhas, permissões e auditoria de erros do sistema.',
+          href: 'acessos.html',
+          icon: 'ph-shield-check',
+          accent: '#00e676',
+          bg: 'rgba(0, 230, 118, 0.15)',
+          border: 'rgba(0, 230, 118, 0.45)',
+          tag: 'Admin'
+        }
+      ];
+
+      const grid = document.getElementById('modules-grid');
+      grid.innerHTML = modules.map(m => {
+        const allowed = hasPermission(m.key);
+        return `
+          <div onclick="navigateToModule('${m.href}', '${m.key}')" class="hub-card rounded-3xl p-5 flex flex-col justify-between cursor-pointer relative overflow-hidden ${allowed ? '' : 'opacity-60'}">
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:${m.bg}; color:${m.accent}; border:1px solid ${m.border}">
+                  <i class="ph-fill ${m.icon}"></i>
+                </div>
+                ${allowed
+                  ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider" style="background:${m.bg}; color:${m.accent}">${m.tag}</span>`
+                  : `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-red-500/20 text-red-300 border border-red-500/40 flex items-center gap-1"><i class="ph-fill ph-lock"></i> Bloqueado</span>`
+                }
+              </div>
+              <div>
+                <h4 class="font-display text-lg font-extrabold text-white">${m.title}</h4>
+                <p class="text-xs text-zinc-400 mt-1 leading-relaxed">${m.subtitle}</p>
+              </div>
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-extrabold" style="color:${allowed ? m.accent : '#71717a'}">
+              <span>${allowed ? 'Acessar Módulo' : 'Sem Permissão'}</span>
+              <i class="ph-bold ${allowed ? 'ph-arrow-right' : 'ph-lock-simple'}"></i>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function navigateToModule(file, permKey) {
+      if (!hasPermission(permKey)) {
+        await logAudit('security', 'index.html', 'unauthorized_module_click', `Tentativa de acesso bloqueado ao módulo ${file}`);
+        showToast('Seu perfil não possui permissão para acessar este módulo.', 'error');
+        return;
+      }
+
+      await logAudit('info', 'index.html', 'navigate_module', `Acessou módulo ${file}`);
+      window.location.href = `./${file}`;
+    }
+
+    async function loadLiveOverview() {
+      if (state.isConnected && state.supabaseClient) {
+        try {
+          const [evRes, phRes, postRes] = await Promise.all([
+            state.supabaseClient.from('family_events').select('id, title, event_date, event_time, location_name').order('event_date', { ascending: true }).limit(4),
+            state.supabaseClient.from('event_photos').select('id, image_url, event_title').order('created_at', { ascending: false }).limit(6),
+            state.supabaseClient.from('family_posts').select('id, author_name, content, created_at').order('created_at', { ascending: false }).limit(3)
+          ]);
+
+          state.events = evRes.data || [];
+          state.photos = phRes.data || [];
+          state.posts = postRes.data || [];
+          subscribeHubRealtime();
+        } catch (err) {
+          await logAudit('error', 'index.html', 'load_overview_error', err?.message || 'Erro ao carregar resumo');
+        }
+      } else {
+        state.events = JSON.parse(localStorage.getItem('familiahub_events') || '[]').slice(0, 4);
+        state.photos = JSON.parse(localStorage.getItem('familiahub_photos') || '[]').slice(0, 6);
+        state.posts = JSON.parse(localStorage.getItem('familiahub_posts') || '[]').slice(0, 3);
+      }
+
+      renderOverviewWidgets();
+    }
+
+    function subscribeHubRealtime() {
+      if (!state.supabaseClient) return;
+      if (state.realtimeChannel) state.supabaseClient.removeChannel(state.realtimeChannel);
+
+      state.realtimeChannel = state.supabaseClient
+        .channel('hub-overview-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_events' }, () => loadLiveOverview())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'event_photos' }, () => loadLiveOverview())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_posts' }, () => loadLiveOverview())
+        .subscribe();
+    }
+
+    function renderOverviewWidgets() {
+      // Eventos
+      document.getElementById('stat-events-count').textContent = state.events.length;
+      const evList = document.getElementById('live-events-list');
+      if (state.events.length === 0) {
+        evList.innerHTML = `<p class="text-xs text-zinc-500 py-3">Nenhum evento cadastrado ainda.</p>`;
+      } else {
+        evList.innerHTML = state.events.map(ev => `
+          <div class="p-3 rounded-2xl bg-[#0d0d12] border border-white/5 text-xs">
+            <p class="font-bold text-white truncate">${escapeHtml(ev.title)}</p>
+            <p class="text-zinc-400 mt-0.5">${escapeHtml(ev.event_date || '')} ${ev.event_time ? '• ' + escapeHtml(ev.event_time) : ''}</p>
+          </div>
+        `).join('');
+      }
+
+      // Fotos
+      document.getElementById('stat-photos-count').textContent = state.photos.length;
+      const phGrid = document.getElementById('live-photos-grid');
+      if (state.photos.length === 0) {
+        phGrid.innerHTML = `<p class="text-xs text-zinc-500 col-span-3 py-3">Nenhuma foto postada ainda.</p>`;
+      } else {
+        phGrid.innerHTML = state.photos.map(p => `
+          <div class="aspect-square rounded-xl overflow-hidden bg-black border border-white/10">
+            <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.event_title || 'Foto')}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x200/13131a/00f0ff?text=Foto'" />
+          </div>
+        `).join('');
+      }
+
+      // Posts
+      document.getElementById('stat-posts-count').textContent = state.posts.length;
+      const postList = document.getElementById('live-posts-list');
+      if (state.posts.length === 0) {
+        postList.innerHTML = `<p class="text-xs text-zinc-500 py-3">Nenhum recado no mural ainda.</p>`;
+      } else {
+        postList.innerHTML = state.posts.map(post => `
+          <div class="p-3 rounded-2xl bg-[#0d0d12] border border-white/5 text-xs space-y-1">
+            <strong class="text-neonCyan block">${escapeHtml(post.author_name)}</strong>
+            <p class="text-zinc-300 line-clamp-2">${escapeHtml(post.content)}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 7. CONFIGURAÇÃO DO ECOSSISTEMA & LINK MÁGICO
+    // =========================================================================
+    function openConfigModal() {
+      document.getElementById('config-modal').classList.remove('hidden');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal').classList.add('hidden');
+    }
+
+    async function saveEcosystemConfig() {
+      const sbUrl = sanitizeUrl(document.getElementById('cfg-sb-url').value);
+      const sbKey = sanitizeKey(document.getElementById('cfg-sb-key').value);
+      const cldCloud = sanitizeKey(document.getElementById('cfg-cld-cloud').value);
+      const cldPreset = sanitizeKey(document.getElementById('cfg-cld-preset').value);
+
+      if (sbUrl && sbKey) {
+        localStorage.setItem('familiahub_sb_url', sbUrl);
+        localStorage.setItem('familiahub_sb_key', sbKey);
+      } else {
+        localStorage.removeItem('familiahub_sb_url');
+        localStorage.removeItem('familiahub_sb_key');
+      }
+
+      localStorage.setItem('familiahub_cld_cloud', cldCloud);
+      localStorage.setItem('familiahub_cld_preset', cldPreset);
+
+      if (sbUrl && sbKey) {
+        await initSupabase(sbUrl, sbKey);
+        if (state.isConnected) {
+          showToast('Conectado ao Supabase com sucesso!', 'success');
+          if (state.currentUser) await loadLiveOverview();
+        } else {
+          showToast('Chaves salvas, mas rode o SQL de acessos no Supabase.', 'error');
+        }
+      } else {
+        updateConnectionBadges(false);
+        showToast('Configurações salvas localmente.', 'info');
+      }
+      closeConfigModal();
+    }
+
+    function copyEcosystemMagicLink() {
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const cldCloud = sanitizeKey(localStorage.getItem('familiahub_cld_cloud'));
+      const cldPreset = sanitizeKey(localStorage.getItem('familiahub_cld_preset'));
+
+      const params = new URLSearchParams();
+      if (sbUrl) params.set('sbUrl', sbUrl);
+      if (sbKey) params.set('sbKey', sbKey);
+      if (cldCloud) params.set('cldCloud', cldCloud);
+      if (cldPreset) params.set('cldPreset', cldPreset);
+
+      const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Link Mágico do Ecossistema copiado!', 'success');
+      } catch {
+        showToast('Não foi possível copiar.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        success: 'bg-[#11241a] border-neonGreen text-neonGreen',
+        error: 'bg-[#291218] border-red-500 text-red-300',
+        info: 'bg-[#141c29] border-neonCyan text-neonCyan'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs font-bold ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3400);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

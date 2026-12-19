@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FamíliaHub • Mural & Chat da Família</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 CDN (com fallback automático) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            carbon: '#09090b',
+            graphite: '#13131a',
+            graphiteLight: '#1c1c26',
+            neonOrange: '#ff5e00',
+            neonCyan: '#00f0ff',
+            neonGreen: '#00e676',
+            neonPurple: '#b5179e',
+            neonPink: '#ff2a85',
+            neonYellow: '#ffd60a',
+          },
+          boxShadow: {
+            'neon-orange': '0 0 20px rgba(255, 94, 0, 0.35)',
+            'neon-cyan': '0 0 20px rgba(0, 240, 255, 0.28)',
+            'neon-green': '0 0 20px rgba(0, 230, 118, 0.28)',
+            'neon-purple': '0 0 22px rgba(181, 23, 158, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27273a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b5179e; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .text-gradient-mural {
+      background: linear-gradient(135deg, #ff5e00 0%, #b5179e 50%, #00f0ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .post-card {
+      background: #13131a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .post-card:hover {
+      border-color: rgba(181, 23, 158, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 16px rgba(181, 23, 158, 0.12);
+    }
+
+    .input-neon {
+      background-color: #0d0d12;
+      border: 1px solid #27273a;
+      color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .input-neon:focus {
+      outline: none;
+      border-color: #00f0ff;
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(0, 230, 118, 0.4); }
+      50% { border-color: rgba(0, 230, 118, 0.95); }
+    }
+    .live-pulse { animation: pulse-border 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-xl border-b border-white/10">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('feed')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonOrange via-neonPurple to-neonCyan flex items-center justify-center shadow-neon-purple">
+          <i class="ph-fill ph-chats-teardrop text-white text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight leading-none">
+            Família<span class="text-gradient-mural">Mural</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 font-medium mt-0.5">Posts & Chat em Tempo Real</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-graphite p-1.5 rounded-2xl border border-white/10">
+        <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-chat-circle-dots text-base"></i> Mural
+        </button>
+        <button onclick="switchTab('create')" data-tab="create" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-plus-circle text-base"></i> Novo Post
+        </button>
+        <button onclick="switchTab('config')" data-tab="config" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-sliders-horizontal text-base"></i> Config & SQL
+        </button>
+      </nav>
+
+      <!-- Ecosystem Links & Status -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <a id="link-events" href="./index.html" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-graphiteLight hover:bg-zinc-800 text-neonOrange border border-neonOrange/40 flex items-center gap-1 transition-all">
+          <i class="ph-bold ph-calendar-star text-sm"></i>
+          <span class="hidden sm:inline">Eventos</span>
+        </a>
+        <a id="link-gallery" href="./galeria.html" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-graphiteLight hover:bg-zinc-800 text-neonCyan border border-neonCyan/40 flex items-center gap-1 transition-all">
+          <i class="ph-bold ph-images text-sm"></i>
+          <span class="hidden sm:inline">Galeria</span>
+        </a>
+        <button onclick="switchTab('config')" id="connection-pill" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border transition-all bg-graphite border-amber-500/40 text-amber-300">
+          <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="connection-label" class="hidden sm:inline">Demo Local</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-5">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: FEED DO MURAL & CHAT EM TEMPO REAL  -->
+    <!-- ========================================== -->
+    <section id="tab-feed" class="tab-content space-y-5">
+
+      <!-- Identity Bar -->
+      <div class="post-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div id="profile-avatar" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-neonOrange to-neonPink flex items-center justify-center font-display font-extrabold text-white text-base shrink-0">
+            FM
+          </div>
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-extrabold text-neonCyan block">Sua Identidade no Chat</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <input type="text" id="profile-name-input" onchange="saveProfileName(this.value)" placeholder="Seu nome ou apelido..." class="bg-transparent border-b border-white/20 focus:border-neonCyan focus:outline-none text-sm font-bold text-white py-0.5 w-44 sm:w-56" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="switchTab('create')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-gradient-to-r from-neonOrange to-neonPink text-white font-extrabold text-xs shadow-neon-orange flex items-center justify-center gap-1.5">
+            <i class="ph-bold ph-paper-plane-tilt text-base"></i> Escrever Post
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Tag Filter -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-lg"></i>
+          <input type="text" id="feed-search" oninput="renderFeed()" placeholder="Buscar recados, autor ou evento..." class="input-neon w-full pl-11 pr-4 py-3 rounded-2xl text-sm" />
+        </div>
+        <select id="feed-kind-filter" onchange="renderFeed()" class="input-neon px-4 py-3 rounded-2xl text-xs font-bold">
+          <option value="all">Todos os tipos</option>
+          <option value="chat">💬 Recados & Chat</option>
+          <option value="aviso">📢 Avisos Importantes</option>
+          <option value="foto">📷 Fotos da Família</option>
+          <option value="lembrete">⏰ Lembretes</option>
+        </select>
+      </div>
+
+      <div id="event-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Posts Stream -->
+      <div id="posts-container" class="space-y-4"></div>
+
+      <!-- Empty State -->
+      <div id="posts-empty" class="hidden text-center py-14 px-4 post-card rounded-3xl">
+        <div class="w-16 h-16 rounded-2xl bg-neonPurple/20 text-neonPurple flex items-center justify-center mx-auto mb-3 text-3xl">
+          <i class="ph-duotone ph-chats"></i>
+        </div>
+        <h3 class="font-display text-xl font-bold text-white">Nenhum post por aqui ainda</h3>
+        <p class="text-sm text-zinc-400 mt-1">Comece a conversa da família publicando o primeiro recado ou foto!</p>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: CRIAR NOVO POST (COM FOTO OPCIONAL) -->
+    <!-- ========================================== -->
+    <section id="tab-create" class="tab-content hidden max-w-2xl mx-auto">
+      <div class="mb-5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-neonOrange">Conversa da Família</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Publicar no Mural</h2>
+        <p class="text-sm text-zinc-400">Compartilhe avisos, dúvidas, combinações ou fotos vinculadas a um evento.</p>
+      </div>
+
+      <form id="post-form" onsubmit="handleCreatePost(event)" class="post-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Seu Nome / Apelido *</label>
+            <input type="text" id="post-author" required placeholder="Ex: Tia Helena" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Tipo de Post</label>
+            <select id="post-kind" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-semibold">
+              <option value="chat">💬 Recado / Chat</option>
+              <option value="aviso">📢 Aviso Importante</option>
+              <option value="foto">📷 Foto da Família</option>
+              <option value="lembrete">⏰ Lembrete de Evento</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1.5">Vincular a um Evento (Opcional)</label>
+          <select id="post-event-select" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1.5">Mensagem *</label>
+          <textarea id="post-content" rows="4" required placeholder="Escreva seu recado para a família..." class="input-neon w-full px-4 py-3 rounded-xl text-sm"></textarea>
+        </div>
+
+        <!-- Optional Photo Attachment via Cloudinary -->
+        <div class="p-4 rounded-2xl bg-[#0d0d12] border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-neonCyan flex items-center gap-1.5">
+              <i class="ph-fill ph-image"></i> Anexar Foto (Cloudinary)
+            </span>
+            <label for="post-photo-input" class="cursor-pointer px-3 py-1.5 rounded-xl bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan border border-neonCyan/40 text-xs font-bold">
+              Escolher Imagem
+            </label>
+            <input type="file" id="post-photo-input" accept="image/*" class="sr-only" onchange="handlePostPhotoSelect(event)" />
+          </div>
+
+          <div id="post-photo-preview-box" class="hidden space-y-2">
+            <img id="post-photo-preview" src="" alt="Prévia" class="max-h-60 rounded-xl object-contain mx-auto border border-white/10" />
+            <div class="flex justify-between items-center text-xs text-zinc-400">
+              <span id="post-photo-name" class="truncate"></span>
+              <button type="button" onclick="clearPostPhoto()" class="text-red-400 font-bold hover:underline">Remover</button>
+            </div>
+          </div>
+
+          <div id="post-upload-progress" class="hidden space-y-1">
+            <div class="flex justify-between text-[11px] font-bold text-neonCyan">
+              <span>Enviando foto para o Cloudinary...</span>
+              <span id="post-upload-pct">0%</span>
+            </div>
+            <div class="w-full h-2 bg-black rounded-full overflow-hidden">
+              <div id="post-upload-bar" class="h-full bg-gradient-to-r from-neonCyan to-neonPurple transition-all" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="switchTab('feed')" class="px-5 py-3 rounded-2xl bg-graphiteLight text-zinc-300 text-xs font-bold border border-white/10">
+            Cancelar
+          </button>
+          <button type="submit" id="post-submit-btn" class="px-7 py-3 rounded-2xl bg-gradient-to-r from-neonOrange via-neonPurple to-neonCyan text-white font-extrabold text-sm shadow-neon-purple flex items-center gap-2">
+            <i class="ph-bold ph-paper-plane-tilt"></i> Publicar Agora
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: CONFIGURAÇÕES & SQL IDEMPOTENTE     -->
+    <!-- ========================================== -->
+    <section id="tab-config" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+      <div class="post-card rounded-3xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="font-display text-xl font-extrabold text-white">Conexão Supabase Realtime & Cloudinary</h2>
+            <p class="text-xs text-zinc-400">Compartilha as mesmas chaves do <code>index.html</code> e <code>galeria.html</code>.</p>
+          </div>
+          <span id="config-status-badge" class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            Modo Demo Local
+          </span>
+        </div>
+
+        <div id="cfg-error-box" class="hidden p-4 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs text-red-200 font-mono break-all"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Project URL</label>
+            <input type="url" id="cfg-sb-url" placeholder="https://seu-projeto.supabase.co" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Publishable Key (sb_publishable_...) ou Anon Key (eyJ...)</label>
+            <input type="text" id="cfg-sb-key" placeholder="sb_publishable_... ou eyJ..." class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Cloudinary Cloud Name</label>
+            <input type="text" id="cfg-cld-cloud" placeholder="Ex: dxyz123abc" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Cloudinary Unsigned Preset</label>
+            <input type="text" id="cfg-cld-preset" placeholder="Ex: familiahub_unsigned" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button onclick="saveConfig()" class="px-6 py-3 rounded-2xl bg-neonGreen text-black font-extrabold text-sm shadow-neon-green flex items-center gap-2">
+            <i class="ph-bold ph-plugs-connected text-lg"></i> Salvar & Conectar
+          </button>
+          <button onclick="copyMagicLink()" class="px-5 py-3 rounded-2xl bg-neonPurple/20 text-purple-200 border border-neonPurple/50 font-bold text-sm flex items-center gap-2">
+            <i class="ph-bold ph-link"></i> Copiar Link Mágico
+          </button>
+          <button onclick="useDemoMode()" class="px-4 py-3 rounded-2xl bg-graphiteLight text-zinc-300 border border-white/10 font-bold text-sm">
+            Modo Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- SQL Idempotente -->
+      <div class="post-card rounded-3xl p-5 sm:p-7 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-lg font-extrabold text-white">SQL Idempotente (<code>family_posts</code> &amp; <code>family_post_comments</code>)</h3>
+            <p class="text-xs text-zinc-400">Execute no SQL Editor do Supabase para ativar posts, reações e comentários em tempo real.</p>
+          </div>
+          <button onclick="copySql()" class="self-start px-4 py-2.5 rounded-xl bg-neonOrange text-white font-extrabold text-xs shadow-neon-orange flex items-center gap-1.5">
+            <i class="ph-bold ph-copy"></i> Copiar SQL
+          </button>
+        </div>
+
+        <pre id="mural-sql-code" class="p-4 rounded-2xl bg-[#07070a] border border-white/10 text-xs text-emerald-300 font-mono overflow-x-auto leading-relaxed select-all">create table if not exists public.family_posts (
+  id text primary key,
+  author_name text not null,
+  kind text not null default 'chat',
+  event_id text,
+  event_title text,
+  content text not null,
+  image_url text,
+  reactions jsonb not null default '{"heart":0,"fire":0,"clap":0}'::jsonb,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.family_post_comments (
+  id text primary key,
+  post_id text not null references public.family_posts(id) on delete cascade,
+  author_name text not null,
+  content text not null,
+  created_at timestamptz default now()
+);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.family_posts to anon, authenticated;
+grant select, insert, update, delete on table public.family_post_comments to anon, authenticated;
+
+alter table public.family_posts enable row level security;
+alter table public.family_post_comments enable row level security;
+
+drop policy if exists "Acesso total posts familia" on public.family_posts;
+create policy "Acesso total posts familia" on public.family_posts
+  for all to anon, authenticated using (true) with check (true);
+
+drop policy if exists "Acesso total comentarios familia" on public.family_post_comments;
+create policy "Acesso total comentarios familia" on public.family_post_comments
+  for all to anon, authenticated using (true) with check (true);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'family_posts'
+  ) then
+    alter publication supabase_realtime add table public.family_posts;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'family_post_comments'
+  ) then
+    alter publication supabase_realtime add table public.family_post_comments;
+  end if;
+end $$;</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0d0d12]/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5">
+    <div class="grid grid-cols-3 gap-1">
+      <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-chat-circle-dots text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Mural</span>
+      </button>
+      <button onclick="switchTab('create')" data-tab="create" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-plus-circle text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Novo Post</span>
+      </button>
+      <button onclick="switchTab('config')" data-tab="config" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-sliders-horizontal text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Config</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. DADOS DE DEMONSTRAÇÃO & ESTADO GLOBAL
+    // =========================================================================
+    const DEMO_EVENTS = [
+      { id: 'evt-demo-1', title: 'Churrascão de Confraternização da Família' },
+      { id: 'evt-demo-2', title: 'Ceia de Natal & Amigo Chocolate da Família' },
+      { id: 'evt-demo-3', title: 'Viagem em Família: Réveillon em Caldas Novas' }
+    ];
+
+    const DEMO_POSTS = [
+      {
+        id: 'post-1',
+        author_name: 'Primo Rafa',
+        kind: 'aviso',
+        event_id: 'evt-demo-1',
+        event_title: 'Churrascão de Confraternização da Família',
+        content: 'Pessoal, já fechei o açougue para o churrasco! Quem for levar sobremesa ou bebida extra, avisa aqui nos comentários para organizarmos o gelo.',
+        image_url: '',
+        reactions: { heart: 6, fire: 4, clap: 3 },
+        created_at: new Date(Date.now() - 3600000 * 4).toISOString()
+      },
+      {
+        id: 'post-2',
+        author_name: 'Tia Helena',
+        kind: 'lembrete',
+        event_id: 'evt-demo-2',
+        event_title: 'Ceia de Natal & Amigo Chocolate da Família',
+        content: 'Não esqueçam de confirmar quantas crianças vão na ceia para o Papai Noel preparar os saquinhos!',
+        image_url: '',
+        reactions: { heart: 8, fire: 1, clap: 5 },
+        created_at: new Date(Date.now() - 3600000 * 2).toISOString()
+      }
+    ];
+
+    const DEMO_COMMENTS = [
+      {
+        id: 'cmt-1',
+        post_id: 'post-1',
+        author_name: 'Vovó Tereza',
+        content: 'Eu levo dois pudins e um bolo de cenoura com calda de chocolate!',
+        created_at: new Date(Date.now() - 3600000 * 3).toISOString()
+      },
+      {
+        id: 'cmt-2',
+        post_id: 'post-1',
+        author_name: 'Tio Marquinhos',
+        content: 'Fechado, levo mais dois sacos de gelo e carvão reserva.',
+        created_at: new Date(Date.now() - 1800000).toISOString()
+      }
+    ];
+
+    const state = {
+      events: [],
+      posts: [],
+      comments: [],
+      selectedEventFilter: 'all',
+      supabaseClient: null,
+      realtimeChannel: null,
+      isConnected: false,
+      cloudinary: { cloudName: '', uploadPreset: '' },
+      selectedPhotoFile: null,
+      userName: localStorage.getItem('familiahub_username') || ''
+    };
+
+    function sanitizeUrl(u) { return (u || '').trim().replace(/\/+$/, ''); }
+    function sanitizeKey(k) { return (k || '').trim().replace(/\s+/g, ''); }
+
+    // =========================================================================
+    // 2. INICIALIZAÇÃO & HERANÇA DE CONFIGURAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const qSbUrl = sanitizeUrl(params.get('sbUrl') || params.get('sb_url') || params.get('url'));
+      const qSbKey = sanitizeKey(params.get('sbKey') || params.get('sb_key') || params.get('key'));
+      const qCldCloud = sanitizeKey(params.get('cldCloud') || params.get('cld_cloud'));
+      const qCldPreset = sanitizeKey(params.get('cldPreset') || params.get('cld_preset'));
+
+      if (qSbUrl && qSbKey) {
+        localStorage.setItem('familiahub_sb_url', qSbUrl);
+        localStorage.setItem('familiahub_sb_key', qSbKey);
+      }
+      if (qCldCloud) localStorage.setItem('familiahub_cld_cloud', qCldCloud);
+      if (qCldPreset) localStorage.setItem('familiahub_cld_preset', qCldPreset);
+
+      if (qSbUrl || qSbKey || qCldCloud || qCldPreset) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      state.cloudinary.cloudName = sanitizeKey(localStorage.getItem('familiahub_cld_cloud'));
+      state.cloudinary.uploadPreset = sanitizeKey(localStorage.getItem('familiahub_cld_preset'));
+
+      document.getElementById('cfg-sb-url').value = sbUrl;
+      document.getElementById('cfg-sb-key').value = sbKey;
+      document.getElementById('cfg-cld-cloud').value = state.cloudinary.cloudName;
+      document.getElementById('cfg-cld-preset').value = state.cloudinary.uploadPreset;
+
+      applyProfileName(state.userName);
+      updateEcosystemLinks();
+
+      if (sbUrl && sbKey) {
+        await connectSupabase(sbUrl, sbKey);
+      } else {
+        loadDemoData();
+      }
+
+      switchTab('feed');
+      refreshAll();
+    });
+
+    function applyProfileName(name) {
+      const clean = (name || '').trim();
+      state.userName = clean;
+      localStorage.setItem('familiahub_username', clean);
+      const inp = document.getElementById('profile-name-input');
+      const authorInp = document.getElementById('post-author');
+      const avatar = document.getElementById('profile-avatar');
+      if (inp && inp.value !== clean) inp.value = clean;
+      if (authorInp && !authorInp.value) authorInp.value = clean;
+      avatar.textContent = clean ? clean.slice(0, 2).toUpperCase() : 'FM';
+    }
+
+    function saveProfileName(name) {
+      applyProfileName(name);
+      renderFeed();
+    }
+
+    function updateEcosystemLinks() {
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const query = (sbUrl && sbKey)
+        ? `?sb_url=${encodeURIComponent(sbUrl)}&sb_key=${encodeURIComponent(sbKey)}`
+        : '';
+      document.getElementById('link-events').href = `./index.html${query}`;
+      document.getElementById('link-gallery').href = `./galeria.html${query}`;
+    }
+
+    function loadDemoData() {
+      state.events = [...DEMO_EVENTS];
+      const savedPosts = localStorage.getItem('familiahub_posts');
+      const savedComments = localStorage.getItem('familiahub_comments');
+      state.posts = savedPosts ? JSON.parse(savedPosts) : [...DEMO_POSTS];
+      state.comments = savedComments ? JSON.parse(savedComments) : [...DEMO_COMMENTS];
+      if (!savedPosts) localStorage.setItem('familiahub_posts', JSON.stringify(state.posts));
+      if (!savedComments) localStorage.setItem('familiahub_comments', JSON.stringify(state.comments));
+      state.isConnected = false;
+      updateConnectionUI(false);
+    }
+
+    function persistLocal() {
+      localStorage.setItem('familiahub_posts', JSON.stringify(state.posts));
+      localStorage.setItem('familiahub_comments', JSON.stringify(state.comments));
+    }
+
+    async function connectSupabase(url, key) {
+      setErrorBox(null);
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('SDK do Supabase não carregou.');
+        }
+
+        state.supabaseClient = window.supabase.createClient(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { apikey: key } }
+        });
+
+        const [evRes, postRes, cmtRes] = await Promise.all([
+          state.supabaseClient.from('family_events').select('id, title').order('event_date', { ascending: false }),
+          state.supabaseClient.from('family_posts').select('*').order('created_at', { ascending: false }),
+          state.supabaseClient.from('family_post_comments').select('*').order('created_at', { ascending: true })
+        ]);
+
+        if (evRes.error) throw evRes.error;
+        if (postRes.error) throw postRes.error;
+        if (cmtRes.error) throw cmtRes.error;
+
+        state.events = evRes.data || [];
+        state.posts = postRes.data || [];
+        state.comments = cmtRes.data || [];
+        state.isConnected = true;
+        updateConnectionUI(true);
+        subscribeRealtime();
+        refreshAll();
+        showToast('Mural conectado ao Supabase Realtime!', 'success');
+      } catch (err) {
+        console.error(err);
+        loadDemoData();
+        const code = err?.code ? ` [Código: ${err.code}]` : '';
+        setErrorBox(`${err?.message || 'Falha ao conectar'}${code}`);
+        showToast('Modo Demo Local ativo (confira o SQL).', 'error');
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!state.supabaseClient) return;
+      if (state.realtimeChannel) state.supabaseClient.removeChannel(state.realtimeChannel);
+
+      state.realtimeChannel = state.supabaseClient
+        .channel('mural-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_posts' }, (payload) => {
+          const { eventType, new: newRec, old: oldRec } = payload;
+          if (eventType === 'INSERT' && !state.posts.some(p => p.id === newRec.id)) {
+            state.posts.unshift(newRec);
+            showToast(`Novo post de ${newRec.author_name}`, 'info');
+          } else if (eventType === 'UPDATE') {
+            state.posts = state.posts.map(p => p.id === newRec.id ? newRec : p);
+          } else if (eventType === 'DELETE') {
+            state.posts = state.posts.filter(p => p.id !== oldRec.id);
+          }
+          renderFeed();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_post_comments' }, (payload) => {
+          const { eventType, new: newRec, old: oldRec } = payload;
+          if (eventType === 'INSERT' && !state.comments.some(c => c.id === newRec.id)) {
+            state.comments.push(newRec);
+          } else if (eventType === 'DELETE') {
+            state.comments = state.comments.filter(c => c.id !== oldRec.id);
+          }
+          renderFeed();
+        })
+        .subscribe();
+    }
+
+    function updateConnectionUI(connected) {
+      const pill = document.getElementById('connection-pill');
+      const dot = document.getElementById('connection-dot');
+      const label = document.getElementById('connection-label');
+      const cfgBadge = document.getElementById('config-status-badge');
+
+      if (connected) {
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-neonGreen/15 border-neonGreen/50 text-neonGreen live-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-neonGreen animate-ping';
+        label.textContent = 'Ao Vivo';
+        cfgBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-neonGreen/20 text-neonGreen border border-neonGreen/40';
+        cfgBadge.textContent = 'Supabase Conectado';
+      } else {
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-graphite border-amber-500/40 text-amber-300';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = 'Demo Local';
+        cfgBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        cfgBadge.textContent = 'Modo Demonstração';
+      }
+    }
+
+    function setErrorBox(msg) {
+      const box = document.getElementById('cfg-error-box');
+      if (msg) { box.textContent = msg; box.classList.remove('hidden'); }
+      else { box.textContent = ''; box.classList.add('hidden'); }
+    }
+
+    async function saveConfig() {
+      const sbUrl = sanitizeUrl(document.getElementById('cfg-sb-url').value);
+      const sbKey = sanitizeKey(document.getElementById('cfg-sb-key').value);
+      const cldCloud = sanitizeKey(document.getElementById('cfg-cld-cloud').value);
+      const cldPreset = sanitizeKey(document.getElementById('cfg-cld-preset').value);
+
+      if (sbUrl && sbKey) {
+        localStorage.setItem('familiahub_sb_url', sbUrl);
+        localStorage.setItem('familiahub_sb_key', sbKey);
+      }
+      localStorage.setItem('familiahub_cld_cloud', cldCloud);
+      localStorage.setItem('familiahub_cld_preset', cldPreset);
+      state.cloudinary = { cloudName: cldCloud, uploadPreset: cldPreset };
+
+      updateEcosystemLinks();
+      if (sbUrl && sbKey) await connectSupabase(sbUrl, sbKey);
+      else showToast('Configuração salva!', 'success');
+    }
+
+    function useDemoMode() {
+      loadDemoData();
+      refreshAll();
+      showToast('Modo Demo Local ativado.', 'info');
+    }
+
+    // =========================================================================
+    // 3. NAVEGAÇÃO & RENDERIZAÇÃO DO MURAL
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-btn-desktop px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 bg-gradient-to-r from-neonOrange to-neonPurple text-white shadow-neon-purple'
+          : 'nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-zinc-400 hover:text-white hover:bg-white/5';
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-neonPurple bg-neonPurple/15'
+          : 'nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400';
+      });
+
+      if (tab === 'create' && state.userName) {
+        document.getElementById('post-author').value = state.userName;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function refreshAll() {
+      populateEventSelect();
+      renderEventFilterPills();
+      renderFeed();
+    }
+
+    function populateEventSelect() {
+      const sel = document.getElementById('post-event-select');
+      const opts = [`<option value="">Sem evento específico</option>`];
+      state.events.forEach(ev => {
+        opts.push(`<option value="${escapeHtml(ev.id)}">${escapeHtml(ev.title)}</option>`);
+      });
+      sel.innerHTML = opts.join('');
+    }
+
+    function renderEventFilterPills() {
+      const container = document.getElementById('event-filter-pills');
+      const pills = [
+        `<button onclick="setEventFilter('all')" class="shrink-0 px-4 py-2 rounded-full text-xs font-extrabold border ${state.selectedEventFilter === 'all' ? 'bg-neonPurple text-white border-neonPurple' : 'bg-graphite text-zinc-300 border-white/10'}">Todos os Eventos</button>`
+      ];
+      state.events.forEach(ev => {
+        const active = state.selectedEventFilter === ev.id;
+        pills.push(`<button onclick="setEventFilter('${ev.id}')" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border ${active ? 'bg-neonCyan text-black border-neonCyan' : 'bg-graphite text-zinc-300 border-white/10'}">#${escapeHtml(ev.title)}</button>`);
+      });
+      container.innerHTML = pills.join('');
+    }
+
+    function setEventFilter(eventId) {
+      state.selectedEventFilter = eventId;
+      renderEventFilterPills();
+      renderFeed();
+    }
+
+    function getKindMeta(kind) {
+      const map = {
+        aviso: { label: 'Aviso', color: 'text-neonOrange bg-neonOrange/15 border-neonOrange/40' },
+        foto: { label: 'Foto', color: 'text-neonCyan bg-neonCyan/15 border-neonCyan/40' },
+        lembrete: { label: 'Lembrete', color: 'text-neonYellow bg-neonYellow/15 border-neonYellow/40' },
+        chat: { label: 'Recado', color: 'text-neonPurple bg-neonPurple/15 border-neonPurple/40' }
+      };
+      return map[kind] || map.chat;
+    }
+
+    function formatRelativeTime(iso) {
+      const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return 'agora mesmo';
+      if (mins < 60) return `há ${mins} min`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `há ${hrs}h`;
+      return new Date(iso).toLocaleDateString('pt-BR');
+    }
+
+    function renderFeed() {
+      const container = document.getElementById('posts-container');
+      const empty = document.getElementById('posts-empty');
+      const query = (document.getElementById('feed-search').value || '').toLowerCase().trim();
+      const kindFilter = document.getElementById('feed-kind-filter').value;
+
+      const list = state.posts
+        .filter(p => {
+          if (state.selectedEventFilter !== 'all' && p.event_id !== state.selectedEventFilter) return false;
+          if (kindFilter !== 'all' && p.kind !== kindFilter) return false;
+          if (query) {
+            const hay = `${p.author_name} ${p.content} ${p.event_title || ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(post => {
+        const kind = getKindMeta(post.kind);
+        const rx = post.reactions || { heart: 0, fire: 0, clap: 0 };
+        const comments = state.comments.filter(c => c.post_id === post.id);
+        const initials = (post.author_name || 'FM').slice(0, 2).toUpperCase();
+
+        return `
+          <article class="post-card rounded-3xl p-5 space-y-4">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-neonPurple to-neonCyan flex items-center justify-center font-display font-extrabold text-white text-sm shrink-0">
+                  ${escapeHtml(initials)}
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm text-white">${escapeHtml(post.author_name)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${kind.color}">${kind.label}</span>
+                  </div>
+                  <span class="text-[11px] text-zinc-400">${formatRelativeTime(post.created_at)}</span>
+                </div>
+              </div>
+
+              ${post.event_title ? `
+                <a href="./galeria.html?event=${encodeURIComponent(post.event_id || '')}" class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/5 hover:bg-white/10 text-neonCyan border border-white/10 truncate max-w-[180px]">
+                  #${escapeHtml(post.event_title)}
+                </a>
+              ` : ''}
+            </div>
+
+            <!-- Content -->
+            <p class="text-sm text-zinc-100 whitespace-pre-line leading-relaxed">${escapeHtml(post.content)}</p>
+
+            ${post.image_url ? `
+              <div class="rounded-2xl overflow-hidden border border-white/10 bg-black">
+                <img src="${escapeHtml(post.image_url)}" alt="Foto do post" loading="lazy" class="w-full max-h-[460px] object-contain mx-auto" />
+              </div>
+            ` : ''}
+
+            <!-- Reactions -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
+              <button onclick="reactPost('${post.id}', 'heart')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-neonPink/20 border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                ❤️ <span>${rx.heart || 0}</span>
+              </button>
+              <button onclick="reactPost('${post.id}', 'fire')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-neonOrange/20 border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                🔥 <span>${rx.fire || 0}</span>
+              </button>
+              <button onclick="reactPost('${post.id}', 'clap')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-neonGreen/20 border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                👏 <span>${rx.clap || 0}</span>
+              </button>
+              <span class="ml-auto text-[11px] text-zinc-400 font-semibold">${comments.length} comentário(s)</span>
+            </div>
+
+            <!-- Comments Thread -->
+            <div class="space-y-2.5 bg-[#0b0b10] rounded-2xl p-3.5 border border-white/5">
+              ${comments.map(c => `
+                <div class="text-xs bg-[#13131a] rounded-xl px-3.5 py-2.5 border border-white/5">
+                  <div class="flex items-center justify-between gap-2 mb-0.5">
+                    <strong class="text-neonCyan">${escapeHtml(c.author_name)}</strong>
+                    <span class="text-[10px] text-zinc-500">${formatRelativeTime(c.created_at)}</span>
+                  </div>
+                  <p class="text-zinc-200">${escapeHtml(c.content)}</p>
+                </div>
+              `).join('')}
+
+              <form onsubmit="handleAddComment(event, '${post.id}')" class="flex gap-2 pt-1">
+                <input type="text" id="cmt-input-${post.id}" required placeholder="Responder no chat da família..." class="input-neon flex-1 px-3.5 py-2 rounded-xl text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-neonCyan text-black font-extrabold text-xs shrink-0">
+                  Enviar
+                </button>
+              </form>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. CRIAR POST, REAÇÕES & COMENTÁRIOS
+    // =========================================================================
+    function handlePostPhotoSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.selectedPhotoFile = file;
+      document.getElementById('post-photo-preview').src = URL.createObjectURL(file);
+      document.getElementById('post-photo-name').textContent = file.name;
+      document.getElementById('post-photo-preview-box').classList.remove('hidden');
+    }
+
+    function clearPostPhoto() {
+      state.selectedPhotoFile = null;
+      document.getElementById('post-photo-input').value = '';
+      document.getElementById('post-photo-preview-box').classList.add('hidden');
+    }
+
+    function uploadCloudinary(file, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('upload_preset', state.cloudinary.uploadPreset);
+        fd.append('folder', 'familiahub/mural');
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+        });
+        xhr.addEventListener('load', () => {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) resolve(data.secure_url);
+            else reject(new Error(data?.error?.message || 'Erro no Cloudinary'));
+          } catch { reject(new Error('Resposta inválida do Cloudinary')); }
+        });
+        xhr.addEventListener('error', () => reject(new Error('Erro de rede no upload')));
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(state.cloudinary.cloudName)}/image/upload`);
+        xhr.send(fd);
+      });
+    }
+
+    async function handleCreatePost(e) {
+      e.preventDefault();
+      const author = document.getElementById('post-author').value.trim();
+      const kind = document.getElementById('post-kind').value;
+      const eventId = document.getElementById('post-event-select').value;
+      const matchedEvent = state.events.find(ev => ev.id === eventId);
+      const content = document.getElementById('post-content').value.trim();
+
+      applyProfileName(author);
+
+      const btn = document.getElementById('post-submit-btn');
+      btn.disabled = true;
+
+      try {
+        let imageUrl = '';
+        if (state.selectedPhotoFile) {
+          const { cloudName, uploadPreset } = state.cloudinary;
+          if (cloudName && uploadPreset) {
+            const pBox = document.getElementById('post-upload-progress');
+            const pBar = document.getElementById('post-upload-bar');
+            const pPct = document.getElementById('post-upload-pct');
+            pBox.classList.remove('hidden');
+            imageUrl = await uploadCloudinary(state.selectedPhotoFile, (pct) => {
+              pBar.style.width = `${pct}%`;
+              pPct.textContent = `${pct}%`;
+            });
+            pBox.classList.add('hidden');
+          } else {
+            imageUrl = await new Promise((resolve) => {
+              const r = new FileReader();
+              r.onload = () => resolve(r.result);
+              r.readAsDataURL(state.selectedPhotoFile);
+            });
+          }
+        }
+
+        const payload = {
+          id: 'post-' + Date.now(),
+          author_name: author,
+          kind,
+          event_id: eventId || null,
+          event_title: matchedEvent ? matchedEvent.title : null,
+          content,
+          image_url: imageUrl,
+          reactions: { heart: 0, fire: 0, clap: 0 },
+          created_at: new Date().toISOString()
+        };
+
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('family_posts').insert(payload);
+          if (error) throw error;
+        } else {
+          state.posts.unshift(payload);
+          persistLocal();
+        }
+
+        if (!state.posts.some(p => p.id === payload.id)) state.posts.unshift(payload);
+        document.getElementById('post-form').reset();
+        clearPostPhoto();
+        switchTab('feed');
+        renderFeed();
+        showToast('Post publicado no mural!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Erro ao publicar post.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function reactPost(postId, key) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      const nextRx = { ...(post.reactions || { heart: 0, fire: 0, clap: 0 }) };
+      nextRx[key] = (nextRx[key] || 0) + 1;
+      post.reactions = nextRx;
+
+      if (state.isConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('family_posts').update({ reactions: nextRx }).eq('id', postId);
+        if (error) { showToast('Erro ao reagir: ' + error.message, 'error'); return; }
+      } else {
+        persistLocal();
+      }
+      renderFeed();
+    }
+
+    async function handleAddComment(e, postId) {
+      e.preventDefault();
+      const input = document.getElementById(`cmt-input-${postId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const author = state.userName || 'Familiar';
+      const payload = {
+        id: 'cmt-' + Date.now(),
+        post_id: postId,
+        author_name: author,
+        content: text,
+        created_at: new Date().toISOString()
+      };
+
+      if (state.isConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('family_post_comments').insert(payload);
+        if (error) { showToast('Erro ao comentar: ' + error.message, 'error'); return; }
+      } else {
+        state.comments.push(payload);
+        persistLocal();
+      }
+
+      if (!state.comments.some(c => c.id === payload.id)) state.comments.push(payload);
+      input.value = '';
+      renderFeed();
+    }
+
+    // =========================================================================
+    // 5. UTILITÁRIOS
+    // =========================================================================
+    function copyMagicLink() {
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const cldCloud = sanitizeKey(localStorage.getItem('familiahub_cld_cloud'));
+      const cldPreset = sanitizeKey(localStorage.getItem('familiahub_cld_preset'));
+      const params = new URLSearchParams();
+      if (sbUrl) params.set('sbUrl', sbUrl);
+      if (sbKey) params.set('sbKey', sbKey);
+      if (cldCloud) params.set('cldCloud', cldCloud);
+      if (cldPreset) params.set('cldPreset', cldPreset);
+      copyText(`${window.location.origin}${window.location.pathname}?${params.toString()}`, 'Link Mágico do Mural copiado!');
+    }
+
+    function copySql() {
+      copyText(document.getElementById('mural-sql-code').textContent, 'SQL do Mural copiado!');
+    }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg || 'Copiado!', 'success'); }
+      catch { showToast('Falha ao copiar.', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        success: 'bg-[#11241a] border-neonGreen text-neonGreen',
+        error: 'bg-[#291218] border-red-500 text-red-300',
+        info: 'bg-[#141c29] border-neonCyan text-neonCyan'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs font-bold ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

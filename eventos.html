@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FamíliaHub • Eventos & Encontros da Família</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Supabase JS v2 CDN (com fallback automático caso uma CDN falhe) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+  
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            carbon: '#09090b',
+            graphite: '#13131a',
+            graphiteLight: '#1c1c26',
+            neonOrange: '#ff5e00',
+            neonCyan: '#00f0ff',
+            neonGreen: '#00e676',
+            neonPurple: '#b5179e',
+            neonPink: '#ff2a85',
+            neonYellow: '#ffd60a',
+          },
+          boxShadow: {
+            'neon-orange': '0 0 20px rgba(255, 94, 0, 0.35)',
+            'neon-cyan': '0 0 20px rgba(0, 240, 255, 0.3)',
+            'neon-green': '0 0 20px rgba(0, 230, 118, 0.3)',
+            'neon-purple': '0 0 20px rgba(181, 23, 158, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27273a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ff5e00;
+    }
+
+    /* Hide scrollbar for horizontal category pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Neon Gradient Text & Borders */
+    .text-gradient-fire {
+      background: linear-gradient(135deg, #ff5e00 0%, #ff2a85 50%, #b5179e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-glow {
+      background: linear-gradient(180deg, rgba(28, 28, 38, 0.85) 0%, rgba(19, 19, 26, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-glow:hover {
+      border-color: rgba(255, 94, 0, 0.45);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6), 0 0 15px rgba(255, 94, 0, 0.12);
+    }
+
+    /* Form Inputs Dark Style */
+    .input-neon {
+      background-color: #0d0d12;
+      border: 1px solid #27273a;
+      color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .input-neon:focus {
+      outline: none;
+      border-color: #00f0ff;
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+
+    /* Custom color-scheme for date/time inputs */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) brightness(1.3);
+      cursor: pointer;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(0, 230, 118, 0.4); }
+      50% { border-color: rgba(0, 230, 118, 0.95); }
+    }
+    .live-pulse {
+      animation: pulse-border 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header (Desktop + Mobile Brand Bar) -->
+  <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-xl border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('events')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonOrange via-neonPink to-neonPurple flex items-center justify-center shadow-neon-orange">
+          <i class="ph-fill ph-sparkle text-white text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight leading-none">
+            Família<span class="text-gradient-fire">Hub</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 font-medium mt-0.5">Agenda Privada & Encontros</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-graphite p-1.5 rounded-2xl border border-white/10">
+        <button onclick="switchTab('events')" data-tab="events" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-calendar-star text-base"></i> Eventos
+        </button>
+        <button onclick="switchTab('create')" data-tab="create" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-plus-circle text-base"></i> Criar Evento
+        </button>
+        <button onclick="switchTab('rsvps')" data-tab="rsvps" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-ticket text-base"></i> Minhas Confirmações
+          <span id="desktop-rsvp-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-neonGreen text-black font-extrabold">0</span>
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-database text-base"></i> Supabase & Config
+        </button>
+      </nav>
+
+      <!-- Connection Status Badge -->
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('settings')" id="connection-pill" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border transition-all bg-graphite border-amber-500/40 text-amber-300">
+          <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="connection-label">Modo Demo Local</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: EVENTOS (FEED & CONTAGEM REGRESSIVA) -->
+    <!-- ========================================== -->
+    <section id="tab-events" class="tab-content space-y-6">
+      
+      <!-- Next Event Hero Countdown Banner -->
+      <div id="hero-countdown-card" class="relative overflow-hidden rounded-3xl p-5 sm:p-7 border border-neonOrange/40 bg-gradient-to-br from-[#1b121e] via-[#13131a] to-[#0f1922] shadow-neon-orange">
+        <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-neonOrange/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-neonCyan/15 blur-3xl pointer-events-none"></div>
+        
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neonOrange/20 border border-neonOrange/50 text-neonOrange text-xs font-extrabold uppercase tracking-wider">
+              <i class="ph-fill ph-fire"></i> Próximo Grande Encontro
+            </div>
+            <h2 id="hero-title" class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+              Carregando próximo evento...
+            </h2>
+            <p id="hero-meta" class="text-sm text-zinc-300 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <!-- Populated by JS -->
+            </p>
+          </div>
+
+          <!-- Live Countdown Boxes -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <div id="countdown-boxes" class="grid grid-cols-4 gap-2 sm:gap-2.5 text-center">
+              <div class="bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl px-3 py-2.5 min-w-[64px]">
+                <span id="cd-days" class="block font-display text-xl sm:text-2xl font-extrabold text-neonCyan">00</span>
+                <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">Dias</span>
+              </div>
+              <div class="bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl px-3 py-2.5 min-w-[64px]">
+                <span id="cd-hours" class="block font-display text-xl sm:text-2xl font-extrabold text-neonOrange">00</span>
+                <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">Horas</span>
+              </div>
+              <div class="bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl px-3 py-2.5 min-w-[64px]">
+                <span id="cd-mins" class="block font-display text-xl sm:text-2xl font-extrabold text-neonGreen">00</span>
+                <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">Min</span>
+              </div>
+              <div class="bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl px-3 py-2.5 min-w-[64px]">
+                <span id="cd-secs" class="block font-display text-xl sm:text-2xl font-extrabold text-neonPink">00</span>
+                <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">Seg</span>
+              </div>
+            </div>
+
+            <button id="hero-open-btn" class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-neonOrange to-neonPink hover:brightness-110 text-white font-bold text-sm shadow-neon-orange flex items-center justify-center gap-2 transition-all active:scale-95">
+              <span>Ver Detalhes & RSVP</span>
+              <i class="ph-bold ph-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Time Filter Bar -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-lg"></i>
+          <input type="text" id="search-input" oninput="renderEvents()" placeholder="Buscar evento, local, organizador..." class="input-neon w-full pl-11 pr-4 py-3 rounded-2xl text-sm" />
+        </div>
+        <div class="flex bg-graphite p-1 rounded-2xl border border-white/10 self-start sm:self-auto">
+          <button onclick="setTimeFilter('upcoming')" id="filter-upcoming" class="px-4 py-2 rounded-xl text-xs font-bold bg-neonCyan text-black transition-all">
+            Próximos Eventos
+          </button>
+          <button onclick="setTimeFilter('past')" id="filter-past" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition-all">
+            Já Realizados
+          </button>
+          <button onclick="setTimeFilter('all')" id="filter-all" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition-all">
+            Todos
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Pills Filter -->
+      <div id="category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Events Grid -->
+      <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Event cards populated dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="events-empty" class="hidden text-center py-16 px-4 bg-graphite rounded-3xl border border-white/10">
+        <div class="w-16 h-16 rounded-2xl bg-neonPurple/20 text-neonPurple flex items-center justify-center mx-auto mb-4 text-3xl">
+          <i class="ph-duotone ph-calendar-x"></i>
+        </div>
+        <h3 class="font-display text-xl font-bold text-white">Nenhum evento encontrado</h3>
+        <p class="text-sm text-zinc-400 mt-1 max-w-md mx-auto">Não encontramos eventos com esses filtros. Que tal organizar o próximo encontro da família agora mesmo?</p>
+        <button onclick="switchTab('create')" class="mt-5 px-6 py-3 rounded-2xl bg-neonOrange text-white font-bold text-sm shadow-neon-orange inline-flex items-center gap-2">
+          <i class="ph-bold ph-plus"></i> Criar Novo Evento
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: CRIAR / EDITAR EVENTO (COMPLETO)    -->
+    <!-- ========================================== -->
+    <section id="tab-create" class="tab-content hidden max-w-4xl mx-auto">
+      <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-neonCyan">Planejamento Completo</span>
+          <h2 id="form-page-title" class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Criar Evento Familiar</h2>
+          <p class="text-sm text-zinc-400">Preencha todos os detalhes para ninguém ficar com dúvidas no grupo da família.</p>
+        </div>
+        <button type="button" onclick="resetEventForm()" class="self-start px-4 py-2 rounded-xl bg-graphiteLight hover:bg-zinc-800 text-xs font-semibold text-zinc-300 border border-white/10 flex items-center gap-1.5">
+          <i class="ph-bold ph-eraser"></i> Limpar Formulário
+        </button>
+      </div>
+
+      <form id="event-form" onsubmit="handleSaveEvent(event)" class="space-y-6">
+        <input type="hidden" id="ev-id" value="" />
+
+        <!-- BLOCO 1: Categoria & Informações Básicas -->
+        <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/10 pb-3.5">
+            <div class="w-9 h-9 rounded-xl bg-neonOrange/20 text-neonOrange flex items-center justify-center text-lg font-bold">1</div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-white">Tipo de Evento & Detalhes Principais</h3>
+              <p class="text-xs text-zinc-400">Escolha a categoria e dê um título bem chamativo</p>
+            </div>
+          </div>
+
+          <!-- Category Selector Grid -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-2.5">Categoria do Evento *</label>
+            <div id="form-category-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+            <input type="hidden" id="ev-category" value="churrasco" required />
+          </div>
+
+          <!-- Surprise Party Discrete Alert -->
+          <div id="surprise-alert" class="hidden p-4 rounded-2xl bg-neonPurple/15 border border-neonPurple/50 flex items-start gap-3">
+            <i class="ph-fill ph-detective text-neonPurple text-2xl shrink-0 mt-0.5"></i>
+            <div class="text-xs text-purple-200">
+              <strong class="block text-sm text-white mb-0.5">Modo Festa Surpresa Ativado! 🤫</strong>
+              Um aviso discreto de sigilo absoluto será destacado no topo do convite para que ninguém comente perto do aniversariante ou mande no grupo errado!
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Título do Evento *</label>
+              <input type="text" id="ev-title" required placeholder="Ex: Churrascão de Domingo na Chácara do Tio João" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Descrição Completa, Programação & Recados *</label>
+              <textarea id="ev-description" rows="3" required placeholder="Conte todos os detalhes: horário do almoço, se vai ter piscina, amigo secreto, música ao vivo, o que cada um pode levar..." class="input-neon w-full px-4 py-3 rounded-xl text-sm"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Traje / Dress Code (Opcional)</label>
+              <input type="text" id="ev-dresscode" placeholder="Ex: Roupa de banho, Esporte fino, Tema Tropical..." class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">O que levar / Itens sugeridos</label>
+              <input type="text" id="ev-bring" placeholder="Ex: Toalha, cadeira de praia, bebida preferida..." class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOCO 2: Data & Horários -->
+        <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/10 pb-3.5">
+            <div class="w-9 h-9 rounded-xl bg-neonCyan/20 text-neonCyan flex items-center justify-center text-lg font-bold">2</div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-white">Data & Cronograma</h3>
+              <p class="text-xs text-zinc-400">Quando começa e previsão de encerramento</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Data de Início *</label>
+              <input type="date" id="ev-date" required class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Hora de Início *</label>
+              <input type="time" id="ev-time" required class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Data de Término (Opcional)</label>
+              <input type="date" id="ev-end-date" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Hora de Término (Opcional)</label>
+              <input type="time" id="ev-end-time" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOCO 3: Localização & Melhor Rota -->
+        <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/10 pb-3.5">
+            <div class="w-9 h-9 rounded-xl bg-neonGreen/20 text-neonGreen flex items-center justify-center text-lg font-bold">3</div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-white">Localização & Melhor Rota</h3>
+              <p class="text-xs text-zinc-400">Geramos automaticamente os botões de GPS (Waze e Google Maps)</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Nome do Local *</label>
+              <input type="text" id="ev-location-name" required placeholder="Ex: Chácara Recanto Verde / Casa da Vó Maria" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Ponto de Referência / Dica de Acesso</label>
+              <input type="text" id="ev-reference" placeholder="Ex: Portão azul logo após o posto Ipiranga, km 14" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Endereço Completo (Rua, Número, Bairro, Cidade/UF) *</label>
+              <input type="text" id="ev-address" required placeholder="Ex: Av. das Palmeiras, 1250 - Jardim América, Uberlândia - MG" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Link Direto do Google Maps / Pino Exato (Opcional)</label>
+              <input type="url" id="ev-map-url" placeholder="https://maps.app.goo.gl/... (Se deixar vazio, geramos a rota pelo endereço acima)" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOCO 4: Custos, Ingressos & Contribuições -->
+        <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/10 pb-3.5">
+            <div class="w-9 h-9 rounded-xl bg-neonYellow/20 text-neonYellow flex items-center justify-center text-lg font-bold">4</div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-white">Custos, Ingresso ou Rateio</h3>
+              <p class="text-xs text-zinc-400">Informe se o evento é 100% gratuito ou se haverá divisão de despesas</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="costType" value="free" checked onchange="toggleCostFields()" class="peer sr-only" />
+              <div class="p-4 rounded-2xl border border-white/10 bg-[#0d0d12] peer-checked:border-neonGreen peer-checked:bg-neonGreen/10 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <i class="ph-fill ph-gift text-neonGreen text-xl"></i>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-neonGreen/20 text-neonGreen">Grátis</span>
+                </div>
+                <p class="font-bold text-sm text-white">100% de Graça</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Sem custo de entrada ou rateio</p>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="costType" value="contribution" onchange="toggleCostFields()" class="peer sr-only" />
+              <div class="p-4 rounded-2xl border border-white/10 bg-[#0d0d12] peer-checked:border-neonOrange peer-checked:bg-neonOrange/10 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <i class="ph-fill ph-hand-coins text-neonOrange text-xl"></i>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-neonOrange/20 text-neonOrange">Rateio</span>
+                </div>
+                <p class="font-bold text-sm text-white">Contribuição / Vaquinha</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Divisão de carnes, bebidas ou aluguel</p>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="costType" value="ticket" onchange="toggleCostFields()" class="peer sr-only" />
+              <div class="p-4 rounded-2xl border border-white/10 bg-[#0d0d12] peer-checked:border-neonCyan peer-checked:bg-neonCyan/10 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <i class="ph-fill ph-ticket text-neonCyan text-xl"></i>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-neonCyan/20 text-neonCyan">Ingresso</span>
+                </div>
+                <p class="font-bold text-sm text-white">Ingresso / Taxa Fixa</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Valor fechado por pessoa/convite</p>
+              </div>
+            </label>
+          </div>
+
+          <!-- Conditional Paid Fields -->
+          <div id="paid-fields-container" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Valor por Adulto (R$)</label>
+              <input type="number" step="0.01" min="0" id="ev-price-adult" placeholder="Ex: 50.00" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Valor Criança (R$) — 0 se isento</label>
+              <input type="number" step="0.01" min="0" id="ev-price-child" placeholder="Ex: 0.00 (Grátis até 10 anos)" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Chave PIX para Pagamento</label>
+              <input type="text" id="ev-pix" placeholder="CPF, Celular, E-mail ou Chave Aleatória" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">O que está incluso / Regra de isenção</label>
+              <input type="text" id="ev-cost-notes" placeholder="Ex: Churrasco completo + refri. Crianças até 10 anos não pagam." class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOCO 5: Vagas, Reservas & Participantes -->
+        <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/10 pb-3.5">
+            <div class="w-9 h-9 rounded-xl bg-neonPurple/20 text-neonPurple flex items-center justify-center text-lg font-bold">5</div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-white">Vagas, Reservas & Participantes</h3>
+              <p class="text-xs text-zinc-400">Controle de lotação e lista de familiares convidados</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#0d0d12] border border-white/10">
+            <div>
+              <p class="font-bold text-sm text-white">É necessário reserva de vaga?</p>
+              <p class="text-xs text-zinc-400">Ative se houver limite de lugares (ex: chácara, van, restaurante ou pacote de viagem)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="ev-requires-reservation" onchange="toggleReservationFields()" class="sr-only peer">
+              <div class="w-14 h-7 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-neonPurple"></div>
+            </label>
+          </div>
+
+          <div id="reservation-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Limite Máximo de Vagas / Pessoas *</label>
+              <input type="number" min="1" id="ev-max-spots" placeholder="Ex: 40" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Prazo Limite para Confirmar Vaga</label>
+              <input type="date" id="ev-rsvp-deadline" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Núcleos / Participantes Esperados (Opcional)</label>
+            <input type="text" id="ev-expected-guests" placeholder="Ex: Toda a família Silva, Tios de SP, Primos, Vovó..." class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- BLOCO 6: Dados do Organizador -->
+        <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/10 pb-3.5">
+            <div class="w-9 h-9 rounded-xl bg-neonPink/20 text-neonPink flex items-center justify-center text-lg font-bold">6</div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-white">Dados do Organizador</h3>
+              <p class="text-xs text-zinc-400">Quem está à frente deste evento para tirar dúvidas</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Nome do Organizador *</label>
+              <input type="text" id="ev-org-name" required placeholder="Ex: Carlos Eduardo" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">Parentesco / Apelido</label>
+              <input type="text" id="ev-org-role" placeholder="Ex: Primo Cacá / Tia Helena" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5">WhatsApp para Contato *</label>
+              <input type="tel" id="ev-org-phone" required placeholder="Ex: 34999998888 (com DDD)" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="switchTab('events')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-graphiteLight hover:bg-zinc-800 text-zinc-300 font-bold text-sm border border-white/10 transition-all">
+            Cancelar
+          </button>
+          <button type="submit" id="save-event-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 text-white font-extrabold text-sm shadow-neon-orange flex items-center justify-center gap-2 transition-all active:scale-95">
+            <i class="ph-bold ph-rocket-launch text-lg"></i>
+            <span id="save-event-btn-text">Publicar Evento para a Família</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: MINHAS CONFIRMAÇÕES (RSVP)          -->
+    <!-- ========================================== -->
+    <section id="tab-rsvps" class="tab-content hidden space-y-6">
+      <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-neonGreen">Seu Passaporte Familiar</span>
+          <h2 class="font-display text-2xl font-extrabold text-white mt-0.5">Minhas Confirmações & Reservas</h2>
+          <p class="text-sm text-zinc-400">Acompanhe os eventos em que você já respondeu e seus valores de rateio.</p>
+        </div>
+        <div class="flex items-center gap-2 bg-[#0d0d12] p-2 rounded-2xl border border-white/10">
+          <i class="ph-bold ph-user-circle text-neonCyan text-xl ml-2"></i>
+          <input type="text" id="my-profile-name" onchange="saveUserName(this.value)" placeholder="Seu nome na família..." class="bg-transparent text-sm text-white font-semibold focus:outline-none px-2 py-1 w-44" />
+        </div>
+      </div>
+
+      <div id="my-rsvps-list" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div id="my-rsvps-empty" class="hidden text-center py-16 px-4 bg-graphite rounded-3xl border border-white/10">
+        <div class="w-16 h-16 rounded-2xl bg-neonCyan/15 text-neonCyan flex items-center justify-center mx-auto mb-4 text-3xl">
+          <i class="ph-duotone ph-ticket"></i>
+        </div>
+        <h3 class="font-display text-xl font-bold text-white">Você ainda não confirmou presença</h3>
+        <p class="text-sm text-zinc-400 mt-1 max-w-md mx-auto">Abra qualquer evento na aba "Eventos" e clique em "Confirmar Presença" para reservar sua vaga!</p>
+        <button onclick="switchTab('events')" class="mt-5 px-6 py-3 rounded-2xl bg-neonCyan text-black font-extrabold text-sm shadow-neon-cyan inline-flex items-center gap-2">
+          <i class="ph-bold ph-calendar-star"></i> Ver Eventos Disponíveis
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: CONFIGURAÇÕES & SUPABASE REALTIME   -->
+    <!-- ========================================== -->
+    <section id="tab-settings" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+      
+      <!-- Supabase Connection Card -->
+      <div class="bg-graphite rounded-3xl p-5 sm:p-7 border border-neonCyan/30 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-neonGreen/15 border border-neonGreen/40 text-neonGreen flex items-center justify-center text-2xl">
+              <i class="ph-fill ph-lightning"></i>
+            </div>
+            <div>
+              <h2 class="font-display text-xl font-extrabold text-white">Conexão Supabase Realtime</h2>
+              <p class="text-xs text-zinc-400">Sincronize eventos e confirmações ao vivo entre todos os celulares da família</p>
+            </div>
+          </div>
+          <span id="settings-status-badge" class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            Modo Demonstração (LocalStorage)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Project URL</label>
+            <input type="url" id="sb-url" oninput="detectKeyType()" placeholder="https://seu-projeto.supabase.co" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-xs font-bold text-zinc-300">Supabase Publishable Key (<code class="text-neonCyan">sb_publishable_...</code>) ou Anon Key (<code class="text-amber-300">eyJ...</code>)</label>
+              <span id="key-type-badge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-extrabold"></span>
+            </div>
+            <input type="text" id="sb-key" oninput="detectKeyType()" placeholder="sb_publishable_... ou eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+        </div>
+
+        <!-- Diagnóstico detalhado de erro (exibido apenas se houver falha) -->
+        <div id="sb-error-box" class="hidden p-4 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs text-red-200 space-y-1">
+          <p class="font-extrabold text-red-300 flex items-center gap-1.5"><i class="ph-fill ph-warning-circle text-base"></i> Detalhe do erro de conexão:</p>
+          <p id="sb-error-detail" class="font-mono break-all text-[11px]"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button onclick="saveSupabaseConfig()" class="px-6 py-3 rounded-2xl bg-neonGreen hover:brightness-110 text-black font-extrabold text-sm shadow-neon-green flex items-center gap-2 transition-all">
+            <i class="ph-bold ph-plugs-connected text-lg"></i> Conectar & Ativar Realtime
+          </button>
+          <button onclick="disconnectSupabase()" class="px-5 py-3 rounded-2xl bg-graphiteLight hover:bg-zinc-800 text-zinc-300 font-bold text-sm border border-white/10">
+            Usar Modo Local
+          </button>
+          <button onclick="seedSupabaseWithDemo()" id="seed-sb-btn" class="hidden px-5 py-3 rounded-2xl bg-neonCyan/20 hover:bg-neonCyan/30 text-neonCyan border border-neonCyan/40 font-bold text-sm flex items-center gap-2">
+            <i class="ph-bold ph-cloud-arrow-up"></i> Enviar Eventos Exemplo p/ Supabase
+          </button>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#0d0d12] border border-white/10 text-xs text-zinc-300 space-y-1.5">
+          <p class="font-bold text-neonCyan flex items-center gap-1.5"><i class="ph-fill ph-share-network"></i> Dica para compartilhar com a família no GitHub Pages:</p>
+          <p>Depois de hospedar este arquivo <code class="text-neonOrange">index.html</code> no GitHub Pages, você pode enviar o link já configurado para o grupo do WhatsApp clicando no botão abaixo (ele gera uma URL com suas chaves públicas para ninguém precisar digitar nada):</p>
+          <button onclick="copyMagicFamilyLink()" class="mt-2 px-4 py-2 rounded-xl bg-neonPurple/20 hover:bg-neonPurple/30 text-purple-200 border border-neonPurple/50 font-bold inline-flex items-center gap-2">
+            <i class="ph-bold ph-link"></i> Copiar Link Mágico Pré-Configurado para a Família
+          </button>
+        </div>
+      </div>
+
+      <!-- SQL Setup Script Card -->
+      <div class="bg-graphite rounded-3xl p-5 sm:p-7 border border-white/10 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-lg font-extrabold text-white flex items-center gap-2">
+              <i class="ph-bold ph-code text-neonOrange"></i> Script SQL para o Supabase (Tabelas + Realtime)
+            </h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Cole este código no <strong>SQL Editor</strong> do seu painel Supabase e clique em <strong>Run</strong>.</p>
+          </div>
+          <button onclick="copySqlScript()" class="self-start px-4 py-2.5 rounded-xl bg-neonOrange text-white font-bold text-xs shadow-neon-orange flex items-center gap-2 hover:brightness-110">
+            <i class="ph-bold ph-copy"></i> Copiar SQL Completo
+          </button>
+        </div>
+
+        <pre id="supabase-sql-code" class="p-4 rounded-2xl bg-[#07070a] border border-white/10 text-xs text-emerald-300 font-mono overflow-x-auto leading-relaxed select-all">-- 1. Tabela de Eventos Familiares
+create table if not exists public.family_events (
+  id text primary key,
+  title text not null,
+  category text not null,
+  description text,
+  dresscode text,
+  bring_items text,
+  event_date text not null,
+  event_time text not null,
+  end_date text,
+  end_time text,
+  location_name text not null,
+  reference_point text,
+  address text not null,
+  map_url text,
+  cost_type text default 'free',
+  price_adult numeric default 0,
+  price_child numeric default 0,
+  pix_key text,
+  cost_notes text,
+  requires_reservation boolean default false,
+  max_spots integer default 0,
+  rsvp_deadline text,
+  expected_guests text,
+  organizer_name text not null,
+  organizer_role text,
+  organizer_phone text not null,
+  created_at timestamptz default now()
+);
+
+-- 2. Tabela de Confirmações de Presença (RSVP)
+create table if not exists public.event_rsvps (
+  id text primary key,
+  event_id text references public.family_events(id) on delete cascade,
+  guest_name text not null,
+  status text not null default 'yes',
+  adults integer default 1,
+  children integer default 0,
+  comment text,
+  created_at timestamptz default now()
+);
+
+-- 3. Liberar acesso para o app da família (RLS idempotente)
+alter table public.family_events enable row level security;
+alter table public.event_rsvps enable row level security;
+
+drop policy if exists "Acesso total eventos familia" on public.family_events;
+create policy "Acesso total eventos familia" on public.family_events
+  for all using (true) with check (true);
+
+drop policy if exists "Acesso total rsvps familia" on public.event_rsvps;
+create policy "Acesso total rsvps familia" on public.event_rsvps
+  for all using (true) with check (true);
+
+-- 4. Ativar atualização em Tempo Real (Realtime seguro contra duplicidade)
+do $$
+begin
+  alter publication supabase_realtime add table public.family_events;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.event_rsvps;
+exception when duplicate_object then null;
+end $$;</pre>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="bg-graphite rounded-3xl p-5 sm:p-6 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="font-display font-bold text-base text-white">Backup & Restauração Rápida</h3>
+          <p class="text-xs text-zinc-400">Exporte todos os eventos e listas de presença em JSON ou restaure os exemplos iniciais.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-graphiteLight hover:bg-zinc-800 text-xs font-bold text-white border border-white/10 flex items-center gap-1.5">
+            <i class="ph-bold ph-download-simple"></i> Exportar JSON
+          </button>
+          <button onclick="restoreDemoData()" class="px-4 py-2.5 rounded-xl bg-graphiteLight hover:bg-zinc-800 text-xs font-bold text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
+            <i class="ph-bold ph-arrow-counter-clockwise"></i> Restaurar Exemplos
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (App Style) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0d0d12]/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1">
+      <button onclick="switchTab('events')" data-tab="events" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 transition-all">
+        <i class="ph-bold ph-calendar-star text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Eventos</span>
+      </button>
+      <button onclick="switchTab('create')" data-tab="create" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 transition-all">
+        <i class="ph-bold ph-plus-circle text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Criar</span>
+      </button>
+      <button onclick="switchTab('rsvps')" data-tab="rsvps" class="nav-btn-mobile relative flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 transition-all">
+        <i class="ph-bold ph-ticket text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Presenças</span>
+        <span id="mobile-rsvp-badge" class="hidden absolute top-1.5 right-5 w-4 h-4 rounded-full bg-neonGreen text-black text-[9px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 transition-all">
+        <i class="ph-bold ph-gear-six text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Config</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: DETALHES COMPLETOS DO EVENTO + RSVP EM TEMPO REAL -->
+  <!-- ======================================================== -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-3xl mx-auto my-2 sm:my-6 bg-graphite border border-white/15 rounded-3xl overflow-hidden shadow-2xl">
+      <!-- Modal Top Header -->
+      <div id="modal-banner" class="relative p-5 sm:p-7 bg-gradient-to-r from-neonOrange/25 via-neonPurple/25 to-neonCyan/20 border-b border-white/10">
+        <div class="flex items-start justify-between gap-4">
+          <div id="modal-category-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider">
+            <!-- Populated by JS -->
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="modal-edit-btn" class="p-2.5 rounded-xl bg-black/50 hover:bg-black/80 text-zinc-200 border border-white/10 transition-all" title="Editar Evento">
+              <i class="ph-bold ph-pencil-simple text-lg"></i>
+            </button>
+            <button id="modal-delete-btn" class="p-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 transition-all" title="Excluir Evento">
+              <i class="ph-bold ph-trash text-lg"></i>
+            </button>
+            <button onclick="closeEventModal()" class="p-2.5 rounded-xl bg-black/60 hover:bg-white/20 text-white border border-white/15 transition-all" title="Fechar">
+              <i class="ph-bold ph-x text-lg"></i>
+            </button>
+          </div>
+        </div>
+
+        <h2 id="modal-title" class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-3 leading-tight"></h2>
+        
+        <!-- Surprise Alert inside Modal -->
+        <div id="modal-surprise-banner" class="hidden mt-4 p-3.5 rounded-2xl bg-neonPurple/25 border border-neonPurple text-purple-100 text-xs flex items-center gap-2.5">
+          <i class="ph-fill ph-detective text-xl text-neonPurple shrink-0"></i>
+          <span><strong>ATENÇÃO — FESTA SURPRESA!</strong> Mantenha sigilo total. Não comente perto do homenageado(a)!</span>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 sm:p-7 space-y-6">
+        
+        <!-- Quick Action Share Bar -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="modal-whatsapp-share" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] border border-[#25D366]/40 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+            <i class="ph-fill ph-whatsapp-logo text-base"></i> Enviar Convite no Grupo
+          </button>
+          <button id="modal-copy-summary" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-graphiteLight hover:bg-zinc-800 text-zinc-200 border border-white/10 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+            <i class="ph-bold ph-copy text-base"></i> Copiar Resumo
+          </button>
+        </div>
+
+        <!-- Info Grid: Date, Location & Routes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Date & Time Card -->
+          <div class="p-4 rounded-2xl bg-[#0d0d12] border border-white/10 space-y-2">
+            <div class="flex items-center gap-2 text-neonCyan text-xs font-extrabold uppercase tracking-wider">
+              <i class="ph-fill ph-calendar-check text-base"></i> Data & Horário
+            </div>
+            <p id="modal-datetime" class="text-sm font-bold text-white"></p>
+            <p id="modal-end-datetime" class="text-xs text-zinc-400"></p>
+            <div id="modal-dresscode-box" class="pt-2 border-t border-white/10 text-xs text-zinc-300 space-y-1"></div>
+          </div>
+
+          <!-- Location & Route Card -->
+          <div class="p-4 rounded-2xl bg-[#0d0d12] border border-white/10 space-y-2.5">
+            <div class="flex items-center gap-2 text-neonGreen text-xs font-extrabold uppercase tracking-wider">
+              <i class="ph-fill ph-map-pin text-base"></i> Local & Melhor Rota
+            </div>
+            <p id="modal-loc-name" class="text-sm font-bold text-white"></p>
+            <p id="modal-address" class="text-xs text-zinc-300 leading-relaxed"></p>
+            <p id="modal-reference" class="text-xs text-amber-300/90 italic"></p>
+            
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <a id="modal-gmaps-link" href="#" target="_blank" rel="noopener" class="py-2 px-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 text-[11px] font-bold flex items-center justify-center gap-1 text-center">
+                <i class="ph-bold ph-navigation-arrow"></i> Maps
+              </a>
+              <a id="modal-waze-link" href="#" target="_blank" rel="noopener" class="py-2 px-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold flex items-center justify-center gap-1 text-center">
+                <i class="ph-bold ph-car"></i> Waze
+              </a>
+              <button id="modal-copy-address" class="py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-200 text-[11px] font-bold flex items-center justify-center gap-1">
+                <i class="ph-bold ph-copy"></i> Copiar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#0d0d12] border border-white/10 space-y-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Sobre o Evento & Programação</h4>
+          <p id="modal-description" class="text-sm text-zinc-200 whitespace-pre-line leading-relaxed"></p>
+          <p id="modal-expected-guests" class="text-xs text-neonCyan pt-2 border-t border-white/10"></p>
+        </div>
+
+        <!-- Cost & Organizer Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Cost Card -->
+          <div id="modal-cost-card" class="p-4 rounded-2xl bg-[#0d0d12] border border-white/10 space-y-2">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Organizer Card -->
+          <div class="p-4 rounded-2xl bg-[#0d0d12] border border-white/10 flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-neonPink flex items-center gap-1.5">
+                <i class="ph-fill ph-crown"></i> Organizador Responsável
+              </span>
+              <p id="modal-org-name" class="text-base font-bold text-white mt-1.5"></p>
+              <p id="modal-org-role" class="text-xs text-zinc-400"></p>
+            </div>
+            <a id="modal-org-whatsapp" href="#" target="_blank" rel="noopener" class="w-full py-2.5 px-4 rounded-xl bg-neonGreen/15 hover:bg-neonGreen/25 border border-neonGreen/40 text-neonGreen font-bold text-xs flex items-center justify-center gap-2 transition-all">
+              <i class="ph-fill ph-whatsapp-logo text-base"></i> Falar com Organizador
+            </a>
+          </div>
+        </div>
+
+        <!-- Reservation Capacity Progress Bar (If active) -->
+        <div id="modal-spots-box" class="hidden p-4 rounded-2xl bg-neonPurple/10 border border-neonPurple/40 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-purple-200 flex items-center gap-1.5">
+              <i class="ph-fill ph-users-three text-base text-neonPurple"></i> Controle de Vagas & Reservas
+            </span>
+            <span id="modal-spots-text" class="text-white font-extrabold">0 de 0 vagas</span>
+          </div>
+          <div class="w-full h-3 bg-black/60 rounded-full overflow-hidden p-0.5 border border-white/10">
+            <div id="modal-spots-bar" class="h-full rounded-full bg-gradient-to-r from-neonCyan via-neonPurple to-neonPink transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="modal-deadline-text" class="text-[11px] text-zinc-400"></p>
+        </div>
+
+        <!-- ====================================== -->
+        <!-- RSVP FORM & LIVE PARTICIPANTS LIST     -->
+        <!-- ====================================== -->
+        <div class="border-t border-white/15 pt-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-xl font-extrabold text-white flex items-center gap-2">
+                <i class="ph-fill ph-check-circle text-neonGreen"></i> Confirmação de Presença (RSVP)
+              </h3>
+              <p class="text-xs text-zinc-400">Confirme sua presença e informe quantos adultos e crianças vão com você</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-neonGreen/15 border border-neonGreen/40 text-neonGreen text-xs font-extrabold self-start">
+              <span id="modal-total-confirmed">0</span> Pessoas Confirmadas
+            </div>
+          </div>
+
+          <!-- RSVP Interactive Form -->
+          <form id="rsvp-form" onsubmit="handleSaveRsvp(event)" class="p-4 sm:p-5 rounded-2xl bg-[#0b0b10] border border-neonCyan/30 space-y-4">
+            <input type="hidden" id="rsvp-edit-id" value="" />
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-zinc-300 mb-1">Seu Nome / Família *</label>
+                <input type="text" id="rsvp-name" required placeholder="Ex: Tia Ana e Família" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-zinc-300 mb-1">Sua Resposta *</label>
+                <select id="rsvp-status" onchange="updateRsvpCostPreview()" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold">
+                  <option value="yes">✅ Vou com certeza!</option>
+                  <option value="maybe">🤔 Talvez / A confirmar</option>
+                  <option value="no">❌ Não poderei ir</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-zinc-300 mb-1">Quantidade de Adultos (incluindo você)</label>
+                <input type="number" id="rsvp-adults" min="0" max="30" value="1" oninput="updateRsvpCostPreview()" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-zinc-300 mb-1">Quantidade de Crianças</label>
+                <input type="number" id="rsvp-children" min="0" max="30" value="0" oninput="updateRsvpCostPreview()" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-sm" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-zinc-300 mb-1">Recado / O que vai levar (Opcional)</label>
+                <input type="text" id="rsvp-comment" placeholder="Ex: Vou levar pudim de leite condensado!" class="input-neon w-full px-3.5 py-2.5 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <!-- Estimated Contribution Preview -->
+            <div id="rsvp-cost-preview" class="hidden p-3 rounded-xl bg-neonOrange/15 border border-neonOrange/40 flex items-center justify-between text-xs">
+              <span class="text-orange-200 font-semibold">Valor estimado da sua família:</span>
+              <span id="rsvp-estimated-total" class="text-base font-extrabold text-neonOrange">R$ 0,00</span>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" id="rsvp-cancel-edit" onclick="resetRsvpForm()" class="hidden px-4 py-2.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">
+                Cancelar Edição
+              </button>
+              <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-neonGreen to-emerald-400 hover:brightness-110 text-black font-extrabold text-sm shadow-neon-green flex items-center justify-center gap-2 transition-all">
+                <i class="ph-bold ph-check-fat"></i>
+                <span id="rsvp-submit-label">Confirmar Minha Presença</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Live Participants List -->
+          <div class="space-y-2.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Lista de Presença ao Vivo</h4>
+            <div id="modal-rsvp-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Dialog Modal (No native confirm/alert) -->
+  <div id="confirm-dialog" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-graphite border border-white/15 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center text-2xl">
+        <i class="ph-fill ph-warning-circle"></i>
+      </div>
+      <div>
+        <h3 id="confirm-title" class="font-display text-lg font-extrabold text-white">Confirmar ação</h3>
+        <p id="confirm-message" class="text-sm text-zinc-400 mt-1">Tem certeza que deseja continuar?</p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-graphiteLight text-zinc-300 font-bold text-xs border border-white/10">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs">
+          Sim, Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURAÇÃO DE CATEGORIAS COM ÍCONES E CORES VIBRANTES
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'confraternizacao', label: 'Confraternização', icon: 'ph-users-three', color: '#00f0ff', bg: 'rgba(0, 240, 255, 0.15)', border: 'rgba(0, 240, 255, 0.45)' },
+      { id: 'natal', label: 'Ceia de Natal', icon: 'ph-tree-evergreen', color: '#00e676', bg: 'rgba(0, 230, 118, 0.15)', border: 'rgba(0, 230, 118, 0.45)' },
+      { id: 'anonovo', label: 'Virada de Ano Novo', icon: 'ph-confetti', color: '#ffd60a', bg: 'rgba(255, 214, 10, 0.15)', border: 'rgba(255, 214, 10, 0.45)' },
+      { id: 'aniversario', label: 'Aniversário', icon: 'ph-cake', color: '#ff2a85', bg: 'rgba(255, 42, 133, 0.15)', border: 'rgba(255, 42, 133, 0.45)' },
+      { id: 'churrasco', label: 'Churrasco', icon: 'ph-fire', color: '#ff5e00', bg: 'rgba(255, 94, 0, 0.18)', border: 'rgba(255, 94, 0, 0.5)' },
+      { id: 'casanova', label: 'Chá de Casa Nova', icon: 'ph-house-line', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.15)', border: 'rgba(56, 189, 248, 0.45)' },
+      { id: 'chabebe', label: 'Chá de Fraldas / Bebê', icon: 'ph-baby', color: '#f472b6', bg: 'rgba(244, 114, 182, 0.15)', border: 'rgba(244, 114, 182, 0.45)' },
+      { id: 'surpresa', label: 'Festa Surpresa', icon: 'ph-detective', color: '#d946ef', bg: 'rgba(217, 70, 239, 0.18)', border: 'rgba(217, 70, 239, 0.5)' },
+      { id: 'viagem', label: 'Viagem em Família', icon: 'ph-airplane-tilt', color: '#a3e635', bg: 'rgba(163, 230, 53, 0.15)', border: 'rgba(163, 230, 53, 0.45)' }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL DA APLICAÇÃO & DADOS DE DEMONSTRAÇÃO
+    // =========================================================================
+    let state = {
+      events: [],
+      rsvps: [],
+      selectedCategoryFilter: 'all',
+      timeFilter: 'upcoming',
+      activeEventId: null,
+      supabaseClient: null,
+      realtimeChannel: null,
+      isConnected: false,
+      userName: localStorage.getItem('familiahub_username') || ''
+    };
+
+    // Gera datas futuras relativas a hoje para os exemplos nunca ficarem expirados
+    function getFutureDateStr(daysFromNow) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysFromNow);
+      return d.toISOString().split('T')[0];
+    }
+
+    const DEMO_EVENTS = [
+      {
+        id: 'evt-demo-1',
+        title: 'Churrascão de Confraternização da Família',
+        category: 'churrasco',
+        description: 'Dia inteiro de piscina, música boa, torneio de truco e churrasco completo! Vamos nos reunir para colocar o papo em dia e comemorar as conquistas do ano.\n\nProgramação:\n• 11h00: Recepção & Petiscos\n• 13h30: Almoço com Picanha, Costela e Acompanhamentos\n• 16h00: Café da tarde & Sobremesas',
+        dresscode: 'Roupa leve, chinelo e roupa de banho para piscina',
+        bring_items: 'Toalha de banho, boia para as crianças e sua bebida destilada preferida',
+        event_date: getFutureDateStr(6),
+        event_time: '11:00',
+        end_date: getFutureDateStr(6),
+        end_time: '20:00',
+        location_name: 'Chácara Recanto das Águas',
+        reference_point: 'Entrada pelo portão de madeira, 500m após o Clube Campestre',
+        address: 'Estrada Municipal do Salto, Km 4 - Zona Rural, Uberlândia - MG',
+        map_url: '',
+        cost_type: 'contribution',
+        price_adult: 55.00,
+        price_child: 0,
+        pix_key: '34999887766',
+        cost_notes: 'Inclui carnes nobres, acompanhamentos, refrigerante, água e gelo. Crianças até 12 anos são isentas!',
+        requires_reservation: true,
+        max_spots: 45,
+        rsvp_deadline: getFutureDateStr(4),
+        expected_guests: 'Núcleos Família Silva, Tios de BH, Primos e Vovó Tereza',
+        organizer_name: 'Rafael Almeida',
+        organizer_role: 'Primo Rafa',
+        organizer_phone: '34999887766'
+      },
+      {
+        id: 'evt-demo-2',
+        title: 'Ceia de Natal & Amigo Chocolate da Família',
+        category: 'natal',
+        description: 'Nossa tradicional Ceia de Natal reunindo todas as gerações! Teremos a troca do Amigo Chocolate (valor mínimo R$ 40,00) às 22h30 e a chegada do Papai Noel para as crianças à meia-noite.',
+        dresscode: 'Esporte Fino (Sugestão: tons de vermelho, verde ou dourado)',
+        bring_items: '1 prato doce ou salgado para a mesa comunitária + presente do Amigo Chocolate',
+        event_date: getFutureDateStr(24),
+        event_time: '20:30',
+        end_date: getFutureDateStr(25),
+        end_time: '02:00',
+        location_name: 'Salão de Festas Residencial Jardins',
+        reference_point: 'Portaria Principal - Avisar que vai para o evento da Família',
+        address: 'Av. Rondon Pacheco, 3400 - Vigilato Pereira, Uberlândia - MG',
+        map_url: '',
+        cost_type: 'free',
+        price_adult: 0,
+        price_child: 0,
+        pix_key: '',
+        cost_notes: 'Evento 100% gratuito! Cada núcleo familiar colabora trazendo um prato típico.',
+        requires_reservation: false,
+        max_spots: 0,
+        rsvp_deadline: getFutureDateStr(20),
+        expected_guests: 'Toda a família (Avós, Filhos, Netos e Agregados)',
+        organizer_name: 'Helena Costa',
+        organizer_role: 'Tia Helena',
+        organizer_phone: '34998765432'
+      },
+      {
+        id: 'evt-demo-3',
+        title: 'Viagem em Família: Réveillon em Caldas Novas',
+        category: 'viagem',
+        description: 'Pacote fechado de 4 dias em casa de temporada com piscina termal privativa, área gourmet e vista privilegiada para os fogos da virada!',
+        dresscode: 'Roupa branca para a noite da virada',
+        bring_items: 'Roupa de cama/banho, protetor solar e documentos pessoais',
+        event_date: getFutureDateStr(42),
+        event_time: '08:00',
+        end_date: getFutureDateStr(45),
+        end_time: '17:00',
+        location_name: 'Condomínio Thermas Ville - Casa 18',
+        reference_point: 'Próximo ao Parque Aquático Lagoa Quente',
+        address: 'Av. Elias Bufáiçal, s/n - Lagoa Quente, Caldas Novas - GO',
+        map_url: '',
+        cost_type: 'ticket',
+        price_adult: 380.00,
+        price_child: 150.00,
+        pix_key: 'viagem.familia@email.com',
+        cost_notes: 'Valor referente às 3 diárias da casa + café da manhã comunitário.',
+        requires_reservation: true,
+        max_spots: 22,
+        rsvp_deadline: getFutureDateStr(15),
+        expected_guests: 'Vagas limitadas aos leitos da casa (22 lugares)',
+        organizer_name: 'Marcos Vinícius',
+        organizer_role: 'Tio Marquinhos',
+        organizer_phone: '34991234567'
+      }
+    ];
+
+    const DEMO_RSVPS = [
+      { id: 'rsvp-1', event_id: 'evt-demo-1', guest_name: 'Tia Helena & Tio Paulo', status: 'yes', adults: 2, children: 0, comment: 'Levamos a farofa especial e pudim!' },
+      { id: 'rsvp-2', event_id: 'evt-demo-1', guest_name: 'Lucas, Mari & Pequeno Theo', status: 'yes', adults: 2, children: 1, comment: 'Presença garantida! Theo já separou a sunga.' },
+      { id: 'rsvp-3', event_id: 'evt-demo-1', guest_name: 'Vovó Tereza', status: 'yes', adults: 1, children: 0, comment: 'Vou bem cedinho!' },
+      { id: 'rsvp-4', event_id: 'evt-demo-2', guest_name: 'Rafael Almeida', status: 'yes', adults: 2, children: 1, comment: 'Vou levar o peru assado!' },
+      { id: 'rsvp-5', event_id: 'evt-demo-3', guest_name: 'Família do Primo Gustavo', status: 'yes', adults: 2, children: 2, comment: 'PIX da primeira parcela já enviado!' }
+    ];
+
+    // =========================================================================
+    // 3. INICIALIZAÇÃO & INTEGRAÇÃO SUPABASE REALTIME
+    // =========================================================================
+    function sanitizeSupabaseUrl(rawUrl) {
+      return (rawUrl || '').trim().replace(/\/+$/, '');
+    }
+
+    function sanitizeSupabaseKey(rawKey) {
+      return (rawKey || '').trim().replace(/\s+/g, '');
+    }
+
+    function detectKeyType() {
+      const keyInput = document.getElementById('sb-key');
+      const badge = document.getElementById('key-type-badge');
+      if (!keyInput || !badge) return;
+
+      const val = sanitizeSupabaseKey(keyInput.value);
+      if (!val) {
+        badge.classList.add('hidden');
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      if (val.startsWith('sb_publishable_')) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-neonCyan/20 text-neonCyan border border-neonCyan/40';
+        badge.textContent = '✓ Nova Publishable Key detectada';
+      } else if (val.startsWith('eyJ')) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-neonGreen/20 text-neonGreen border border-neonGreen/40';
+        badge.textContent = '✓ Chave Anon Legada (JWT) detectada';
+      } else if (val.startsWith('sb_secret_') || val.includes('service_role')) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/20 text-red-300 border border-red-500/40';
+        badge.textContent = '⚠ Não use chave secreta/service_role no navegador!';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        badge.textContent = 'Formato de chave personalizado';
+      }
+    }
+
+    function setSupabaseErrorBox(message) {
+      const box = document.getElementById('sb-error-box');
+      const detail = document.getElementById('sb-error-detail');
+      if (!box || !detail) return;
+      if (message) {
+        detail.textContent = message;
+        box.classList.remove('hidden');
+      } else {
+        detail.textContent = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Verifica se há credenciais na URL (Link Mágico: suporta sb_url/sb_key e url/key)
+      const params = new URLSearchParams(window.location.search);
+      const urlSbUrl = sanitizeSupabaseUrl(params.get('sb_url') || params.get('url'));
+      const urlSbKey = sanitizeSupabaseKey(params.get('sb_key') || params.get('key'));
+      if (urlSbUrl && urlSbKey) {
+        localStorage.setItem('familiahub_sb_url', urlSbUrl);
+        localStorage.setItem('familiahub_sb_key', urlSbKey);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('Configuração da família aplicada automaticamente!', 'success');
+      }
+
+      // Preenche nome do usuário salvo
+      const profileInput = document.getElementById('my-profile-name');
+      if (profileInput && state.userName) {
+        profileInput.value = state.userName;
+      }
+
+      // Renderiza controles visuais iniciais
+      renderCategoryFilters();
+      renderFormCategories();
+
+      // Verifica se há Supabase salvo
+      const savedUrl = sanitizeSupabaseUrl(localStorage.getItem('familiahub_sb_url'));
+      const savedKey = sanitizeSupabaseKey(localStorage.getItem('familiahub_sb_key'));
+      document.getElementById('sb-url').value = savedUrl;
+      document.getElementById('sb-key').value = savedKey;
+      detectKeyType();
+
+      if (savedUrl && savedKey) {
+        await initSupabase(savedUrl, savedKey);
+      } else {
+        loadLocalData();
+      }
+
+      switchTab('events');
+      startCountdownTimer();
+    });
+
+    function loadLocalData() {
+      const storedEvents = localStorage.getItem('familiahub_events');
+      const storedRsvps = localStorage.getItem('familiahub_rsvps');
+
+      if (storedEvents) {
+        state.events = JSON.parse(storedEvents);
+      } else {
+        state.events = [...DEMO_EVENTS];
+        localStorage.setItem('familiahub_events', JSON.stringify(state.events));
+      }
+
+      if (storedRsvps) {
+        state.rsvps = JSON.parse(storedRsvps);
+      } else {
+        state.rsvps = [...DEMO_RSVPS];
+        localStorage.setItem('familiahub_rsvps', JSON.stringify(state.rsvps));
+      }
+
+      updateConnectionUI(false);
+      refreshAllViews();
+    }
+
+    function persistLocalData() {
+      localStorage.setItem('familiahub_events', JSON.stringify(state.events));
+      localStorage.setItem('familiahub_rsvps', JSON.stringify(state.rsvps));
+    }
+
+    async function initSupabase(rawUrl, rawKey) {
+      const url = sanitizeSupabaseUrl(rawUrl);
+      const key = sanitizeSupabaseKey(rawKey);
+      setSupabaseErrorBox(null);
+
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('Biblioteca @supabase/supabase-js não pôde ser carregada pela internet. Verifique sua conexão ou bloqueador de scripts.');
+        }
+
+        if (key.startsWith('sb_secret_') || key.includes('service_role')) {
+          throw new Error('Chave secreta (service_role / sb_secret_) bloqueada por segurança. Use a Publishable Key (sb_publishable_...) ou Anon Key (eyJ...).');
+        }
+
+        // Opções otimizadas para suportar tanto sb_publishable_... (chave opaca) quanto eyJ... (JWT)
+        // inclusive quando aberto localmente via file:// ou GitHub Pages
+        const clientOptions = {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+          },
+          global: {
+            headers: {
+              apikey: key
+            }
+          }
+        };
+
+        state.supabaseClient = window.supabase.createClient(url, key, clientOptions);
+
+        // Busca inicial para validar conexão, tabelas e permissões RLS
+        const [evRes, rsvpRes] = await Promise.all([
+          state.supabaseClient.from('family_events').select('*').order('event_date', { ascending: true }),
+          state.supabaseClient.from('event_rsvps').select('*').order('created_at', { ascending: true })
+        ]);
+
+        if (evRes.error) throw evRes.error;
+        if (rsvpRes.error) throw rsvpRes.error;
+
+        state.events = evRes.data || [];
+        state.rsvps = rsvpRes.data || [];
+        state.isConnected = true;
+
+        updateConnectionUI(true);
+        refreshAllViews();
+        subscribeToRealtime();
+        showToast('Conectado ao Supabase Realtime ao vivo!', 'success');
+      } catch (err) {
+        console.error('Erro detalhado Supabase:', err);
+        state.isConnected = false;
+        updateConnectionUI(false);
+        loadLocalData();
+
+        const detailMsg = err?.message || err?.error_description || JSON.stringify(err);
+        const codeHint = err?.code ? ` [Código: ${err.code}]` : '';
+        setSupabaseErrorBox(`${detailMsg}${codeHint}`);
+        showToast(`Falha na conexão: ${detailMsg}`, 'error');
+      }
+    }
+
+    function subscribeToRealtime() {
+      if (!state.supabaseClient) return;
+      if (state.realtimeChannel) {
+        state.supabaseClient.removeChannel(state.realtimeChannel);
+      }
+
+      state.realtimeChannel = state.supabaseClient
+        .channel('familia-realtime-channel')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_events' }, (payload) => {
+          handleRealtimeEventChange(payload);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'event_rsvps' }, (payload) => {
+          handleRealtimeRsvpChange(payload);
+        })
+        .subscribe();
+    }
+
+    function handleRealtimeEventChange(payload) {
+      const { eventType, new: newRec, old: oldRec } = payload;
+      if (eventType === 'INSERT') {
+        if (!state.events.some(e => e.id === newRec.id)) {
+          state.events.push(newRec);
+          showToast(`Novo evento criado: ${newRec.title}`, 'info');
+        }
+      } else if (eventType === 'UPDATE') {
+        state.events = state.events.map(e => e.id === newRec.id ? newRec : e);
+      } else if (eventType === 'DELETE') {
+        state.events = state.events.filter(e => e.id !== oldRec.id);
+        if (state.activeEventId === oldRec.id) closeEventModal();
+      }
+      refreshAllViews();
+      if (state.activeEventId) openEventModal(state.activeEventId, true);
+    }
+
+    function handleRealtimeRsvpChange(payload) {
+      const { eventType, new: newRec, old: oldRec } = payload;
+      if (eventType === 'INSERT') {
+        if (!state.rsvps.some(r => r.id === newRec.id)) {
+          state.rsvps.push(newRec);
+          showToast(`${newRec.guest_name} respondeu ao evento!`, 'success');
+        }
+      } else if (eventType === 'UPDATE') {
+        state.rsvps = state.rsvps.map(r => r.id === newRec.id ? newRec : r);
+      } else if (eventType === 'DELETE') {
+        state.rsvps = state.rsvps.filter(r => r.id !== oldRec.id);
+      }
+      refreshAllViews();
+      if (state.activeEventId) renderModalRsvps(state.activeEventId);
+    }
+
+    async function saveSupabaseConfig() {
+      const url = sanitizeSupabaseUrl(document.getElementById('sb-url').value);
+      const key = sanitizeSupabaseKey(document.getElementById('sb-key').value);
+
+      document.getElementById('sb-url').value = url;
+      document.getElementById('sb-key').value = key;
+      detectKeyType();
+
+      if (!url || !key) {
+        showToast('Preencha a Project URL e a Publishable Key (ou Anon Key) do Supabase.', 'error');
+        return;
+      }
+
+      localStorage.setItem('familiahub_sb_url', url);
+      localStorage.setItem('familiahub_sb_key', key);
+      await initSupabase(url, key);
+    }
+
+    function disconnectSupabase() {
+      localStorage.removeItem('familiahub_sb_url');
+      localStorage.removeItem('familiahub_sb_key');
+      if (state.realtimeChannel && state.supabaseClient) {
+        state.supabaseClient.removeChannel(state.realtimeChannel);
+      }
+      state.supabaseClient = null;
+      state.isConnected = false;
+      document.getElementById('sb-url').value = '';
+      document.getElementById('sb-key').value = '';
+      detectKeyType();
+      setSupabaseErrorBox(null);
+      loadLocalData();
+      showToast('Desconectado. Modo Demonstração Local ativado.', 'info');
+    }
+
+    async function seedSupabaseWithDemo() {
+      if (!state.isConnected || !state.supabaseClient) return;
+      try {
+        const { error: evErr } = await state.supabaseClient.from('family_events').upsert(DEMO_EVENTS);
+        if (evErr) throw evErr;
+        const { error: rsvpErr } = await state.supabaseClient.from('event_rsvps').upsert(DEMO_RSVPS);
+        if (rsvpErr) throw rsvpErr;
+        showToast('3 eventos de exemplo enviados para o seu Supabase!', 'success');
+      } catch (err) {
+        showToast('Erro ao enviar exemplos: ' + err.message, 'error');
+      }
+    }
+
+    function updateConnectionUI(connected) {
+      const pill = document.getElementById('connection-pill');
+      const dot = document.getElementById('connection-dot');
+      const label = document.getElementById('connection-label');
+      const settingsBadge = document.getElementById('settings-status-badge');
+      const seedBtn = document.getElementById('seed-sb-btn');
+
+      if (connected) {
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border transition-all bg-neonGreen/15 border-neonGreen/50 text-neonGreen live-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-neonGreen animate-ping';
+        label.textContent = 'Supabase Ao Vivo';
+        settingsBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-neonGreen/20 text-neonGreen border border-neonGreen/40';
+        settingsBadge.textContent = 'Conectado em Tempo Real';
+        seedBtn.classList.remove('hidden');
+      } else {
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border transition-all bg-graphite border-amber-500/40 text-amber-300';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = 'Modo Demo Local';
+        settingsBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        settingsBadge.textContent = 'Modo Demonstração (LocalStorage)';
+        seedBtn.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVEGAÇÃO ENTRE ABAS (TABS)
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      // Update Desktop Nav
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'nav-btn-desktop px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-gradient-to-r from-neonOrange to-neonPink text-white shadow-neon-orange';
+        } else {
+          btn.className = 'nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all text-zinc-400 hover:text-white hover:bg-white/5';
+        }
+      });
+
+      // Update Mobile Bottom Nav
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'nav-btn-mobile relative flex flex-col items-center justify-center py-2 rounded-xl text-neonOrange bg-neonOrange/15 transition-all';
+        } else {
+          btn.className = 'nav-btn-mobile relative flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 transition-all';
+        }
+      });
+
+      if (tabId === 'rsvps') renderMyRsvps();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function refreshAllViews() {
+      renderEvents();
+      updateHeroCountdown();
+      renderMyRsvps();
+      updateRsvpBadges();
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DO FEED DE EVENTOS & CONTAGEM REGRESSIVA
+    // =========================================================================
+    function getCategoryMeta(catId) {
+      return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+    }
+
+    function renderCategoryFilters() {
+      const container = document.getElementById('category-filters');
+      const allBtn = `
+        <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-pill shrink-0 px-4 py-2 rounded-full text-xs font-extrabold border transition-all bg-white text-black border-white">
+          ✨ Todos os Tipos
+        </button>
+      `;
+      const pills = CATEGORIES.map(cat => `
+        <button onclick="setCategoryFilter('${cat.id}')" data-cat="${cat.id}" class="cat-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border border-white/10 bg-graphite text-zinc-300 hover:border-white/30 flex items-center gap-1.5 transition-all">
+          <i class="ph-fill ${cat.icon}" style="color: ${cat.color}"></i>
+          <span>${cat.label}</span>
+        </button>
+      `).join('');
+      container.innerHTML = allBtn + pills;
+    }
+
+    function setCategoryFilter(catId) {
+      state.selectedCategoryFilter = catId;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        if (btn.dataset.cat === catId) {
+          btn.className = 'cat-pill shrink-0 px-4 py-2 rounded-full text-xs font-extrabold border transition-all bg-neonOrange text-white border-neonOrange shadow-neon-orange flex items-center gap-1.5';
+        } else {
+          btn.className = 'cat-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border border-white/10 bg-graphite text-zinc-300 hover:border-white/30 flex items-center gap-1.5 transition-all';
+        }
+      });
+      renderEvents();
+    }
+
+    function setTimeFilter(filter) {
+      state.timeFilter = filter;
+      ['upcoming', 'past', 'all'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-neonCyan text-black transition-all';
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition-all';
+        }
+      });
+      renderEvents();
+    }
+
+    function getEventDateTime(ev) {
+      return new Date(`${ev.event_date}T${ev.event_time || '00:00'}:00`);
+    }
+
+    function formatDateBR(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      return `${d} de ${months[parseInt(m, 10) - 1]} de ${y}`;
+    }
+
+    function getEventConfirmedCount(eventId) {
+      return state.rsvps
+        .filter(r => r.event_id === eventId && r.status === 'yes')
+        .reduce((acc, r) => acc + (parseInt(r.adults, 10) || 0) + (parseInt(r.children, 10) || 0), 0);
+    }
+
+    function renderEvents() {
+      const grid = document.getElementById('events-grid');
+      const empty = document.getElementById('events-empty');
+      const search = document.getElementById('search-input').value.toLowerCase().trim();
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+
+      let filtered = state.events.filter(ev => {
+        const evDate = new Date(`${ev.event_date}T23:59:59`);
+        if (state.timeFilter === 'upcoming' && evDate < now) return false;
+        if (state.timeFilter === 'past' && evDate >= now) return false;
+        if (state.selectedCategoryFilter !== 'all' && ev.category !== state.selectedCategoryFilter) return false;
+        if (search) {
+          const hay = `${ev.title} ${ev.location_name} ${ev.address} ${ev.organizer_name} ${ev.description}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => getEventDateTime(a) - getEventDateTime(b));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(ev => {
+        const cat = getCategoryMeta(ev.category);
+        const confirmedPeople = getEventConfirmedCount(ev.id);
+        const isSurprise = ev.category === 'surpresa';
+
+        // Cost Badge
+        let costBadge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-neonGreen/15 text-neonGreen border border-neonGreen/30">100% Grátis</span>`;
+        if (ev.cost_type === 'contribution') {
+          costBadge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-neonOrange/15 text-neonOrange border border-neonOrange/30">Rateio R$ ${Number(ev.price_adult || 0).toFixed(0)}</span>`;
+        } else if (ev.cost_type === 'ticket') {
+          costBadge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-neonCyan/15 text-neonCyan border border-neonCyan/30">Ingresso R$ ${Number(ev.price_adult || 0).toFixed(0)}</span>`;
+        }
+
+        // Spots indicator
+        let spotsHtml = '';
+        if (ev.requires_reservation && ev.max_spots > 0) {
+          const pct = Math.min(100, Math.round((confirmedPeople / ev.max_spots) * 100));
+          spotsHtml = `
+            <div class="pt-2">
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-purple-300">Reserva de Vaga</span>
+                <span class="text-white">${confirmedPeople}/${ev.max_spots} vagas</span>
+              </div>
+              <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-neonCyan to-neonPurple" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <article onclick="openEventModal('${ev.id}')" class="card-glow rounded-3xl p-5 flex flex-col justify-between cursor-pointer group">
+            <div class="space-y-3.5">
+              <!-- Top Row: Category & Cost -->
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold" style="background:${cat.bg}; color:${cat.color}; border:1px solid ${cat.border}">
+                  <i class="ph-fill ${cat.icon}"></i> ${cat.label}
+                </span>
+                ${costBadge}
+              </div>
+
+              ${isSurprise ? `
+                <div class="px-3 py-1.5 rounded-xl bg-neonPurple/20 border border-neonPurple/50 text-purple-200 text-[11px] font-bold flex items-center gap-1.5">
+                  <i class="ph-fill ph-detective text-neonPurple text-sm"></i> Festa Surpresa • Manter Sigilo!
+                </div>
+              ` : ''}
+
+              <!-- Title -->
+              <h3 class="font-display text-lg font-extrabold text-white group-hover:text-neonOrange transition-colors line-clamp-2 leading-snug">
+                ${escapeHtml(ev.title)}
+              </h3>
+
+              <!-- Date & Location -->
+              <div class="space-y-1.5 text-xs text-zinc-300">
+                <div class="flex items-center gap-2">
+                  <i class="ph-fill ph-calendar-blank text-neonCyan text-base shrink-0"></i>
+                  <span class="font-semibold">${formatDateBR(ev.event_date)} às ${ev.event_time}</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i class="ph-fill ph-map-pin text-neonPink text-base shrink-0 mt-0.5"></i>
+                  <span class="line-clamp-1">${escapeHtml(ev.location_name)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <i class="ph-fill ph-crown text-amber-400 text-base shrink-0"></i>
+                  <span class="text-zinc-400">Org: <strong class="text-zinc-200">${escapeHtml(ev.organizer_name)}</strong></span>
+                </div>
+              </div>
+
+              ${spotsHtml}
+            </div>
+
+            <!-- Card Footer -->
+            <div class="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-neonGreen">
+                <i class="ph-fill ph-users text-base"></i>
+                <span>${confirmedPeople} confirmado(s)</span>
+              </div>
+              <span class="text-xs font-extrabold text-white group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                Abrir <i class="ph-bold ph-caret-right text-neonOrange"></i>
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Hero Countdown Logic
+    let countdownInterval = null;
+    let nextUpcomingEvent = null;
+
+    function updateHeroCountdown() {
+      const now = new Date();
+      const upcoming = state.events
+        .filter(ev => getEventDateTime(ev) >= now)
+        .sort((a, b) => getEventDateTime(a) - getEventDateTime(b));
+
+      const card = document.getElementById('hero-countdown-card');
+      if (upcoming.length === 0) {
+        card.classList.add('hidden');
+        nextUpcomingEvent = null;
+        return;
+      }
+
+      card.classList.remove('hidden');
+      nextUpcomingEvent = upcoming[0];
+      const cat = getCategoryMeta(nextUpcomingEvent.category);
+
+      document.getElementById('hero-title').textContent = nextUpcomingEvent.title;
+      document.getElementById('hero-meta').innerHTML = `
+        <span class="inline-flex items-center gap-1.5 text-neonCyan font-semibold"><i class="ph-fill ph-calendar"></i> ${formatDateBR(nextUpcomingEvent.event_date)} • ${nextUpcomingEvent.event_time}</span>
+        <span class="inline-flex items-center gap-1.5"><i class="ph-fill ph-map-pin text-neonPink"></i> ${escapeHtml(nextUpcomingEvent.location_name)}</span>
+        <span class="inline-flex items-center gap-1.5 text-neonGreen font-semibold"><i class="ph-fill ${cat.icon}"></i> ${cat.label}</span>
+      `;
+      document.getElementById('hero-open-btn').onclick = () => openEventModal(nextUpcomingEvent.id);
+      tickCountdown();
+    }
+
+    function startCountdownTimer() {
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = setInterval(tickCountdown, 1000);
+    }
+
+    function tickCountdown() {
+      if (!nextUpcomingEvent) return;
+      const target = getEventDateTime(nextUpcomingEvent).getTime();
+      const diff = Math.max(0, target - Date.now());
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / 1000 / 60) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // 6. FORMULÁRIO DE CRIAÇÃO & EDIÇÃO DE EVENTO
+    // =========================================================================
+    function renderFormCategories() {
+      const grid = document.getElementById('form-category-grid');
+      const selected = document.getElementById('ev-category').value;
+
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const isSelected = cat.id === selected;
+        return `
+          <button type="button" onclick="selectFormCategory('${cat.id}')" class="p-3 rounded-2xl border text-left flex items-center gap-2.5 transition-all ${isSelected ? 'bg-white/10 border-neonOrange shadow-neon-orange' : 'bg-[#0d0d12] border-white/10 hover:border-white/25'}">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:${cat.bg}; color:${cat.color}">
+              <i class="ph-fill ${cat.icon} text-lg"></i>
+            </div>
+            <span class="text-xs font-bold text-white leading-tight">${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectFormCategory(catId) {
+      document.getElementById('ev-category').value = catId;
+      renderFormCategories();
+      const surpriseAlert = document.getElementById('surprise-alert');
+      if (catId === 'surpresa') {
+        surpriseAlert.classList.remove('hidden');
+      } else {
+        surpriseAlert.classList.add('hidden');
+      }
+    }
+
+    function toggleCostFields() {
+      const type = document.querySelector('input[name="costType"]:checked').value;
+      const box = document.getElementById('paid-fields-container');
+      if (type === 'free') {
+        box.classList.add('hidden');
+      } else {
+        box.classList.remove('hidden');
+      }
+    }
+
+    function toggleReservationFields() {
+      const checked = document.getElementById('ev-requires-reservation').checked;
+      const box = document.getElementById('reservation-fields');
+      if (checked) {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function resetEventForm() {
+      document.getElementById('event-form').reset();
+      document.getElementById('ev-id').value = '';
+      document.getElementById('form-page-title').textContent = 'Criar Evento Familiar';
+      document.getElementById('save-event-btn-text').textContent = 'Publicar Evento para a Família';
+      selectFormCategory('churrasco');
+      toggleCostFields();
+      toggleReservationFields();
+    }
+
+    function editEvent(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) return;
+
+      closeEventModal();
+      switchTab('create');
+
+      document.getElementById('ev-id').value = ev.id;
+      document.getElementById('form-page-title').textContent = 'Editar Evento Familiar';
+      document.getElementById('save-event-btn-text').textContent = 'Salvar Alterações do Evento';
+
+      selectFormCategory(ev.category);
+      document.getElementById('ev-title').value = ev.title || '';
+      document.getElementById('ev-description').value = ev.description || '';
+      document.getElementById('ev-dresscode').value = ev.dresscode || '';
+      document.getElementById('ev-bring').value = ev.bring_items || '';
+      document.getElementById('ev-date').value = ev.event_date || '';
+      document.getElementById('ev-time').value = ev.event_time || '';
+      document.getElementById('ev-end-date').value = ev.end_date || '';
+      document.getElementById('ev-end-time').value = ev.end_time || '';
+      document.getElementById('ev-location-name').value = ev.location_name || '';
+      document.getElementById('ev-reference').value = ev.reference_point || '';
+      document.getElementById('ev-address').value = ev.address || '';
+      document.getElementById('ev-map-url').value = ev.map_url || '';
+
+      const radio = document.querySelector(`input[name="costType"][value="${ev.cost_type || 'free'}"]`);
+      if (radio) radio.checked = true;
+      toggleCostFields();
+
+      document.getElementById('ev-price-adult').value = ev.price_adult || '';
+      document.getElementById('ev-price-child').value = ev.price_child || '';
+      document.getElementById('ev-pix').value = ev.pix_key || '';
+      document.getElementById('ev-cost-notes').value = ev.cost_notes || '';
+
+      document.getElementById('ev-requires-reservation').checked = !!ev.requires_reservation;
+      toggleReservationFields();
+      document.getElementById('ev-max-spots').value = ev.max_spots || '';
+      document.getElementById('ev-rsvp-deadline').value = ev.rsvp_deadline || '';
+      document.getElementById('ev-expected-guests').value = ev.expected_guests || '';
+
+      document.getElementById('ev-org-name').value = ev.organizer_name || '';
+      document.getElementById('ev-org-role').value = ev.organizer_role || '';
+      document.getElementById('ev-org-phone').value = ev.organizer_phone || '';
+    }
+
+    async function handleSaveEvent(e) {
+      e.preventDefault();
+
+      const existingId = document.getElementById('ev-id').value;
+      const costType = document.querySelector('input[name="costType"]:checked').value;
+      const reqRes = document.getElementById('ev-requires-reservation').checked;
+
+      const eventPayload = {
+        id: existingId || 'evt-' + Date.now(),
+        title: document.getElementById('ev-title').value.trim(),
+        category: document.getElementById('ev-category').value,
+        description: document.getElementById('ev-description').value.trim(),
+        dresscode: document.getElementById('ev-dresscode').value.trim(),
+        bring_items: document.getElementById('ev-bring').value.trim(),
+        event_date: document.getElementById('ev-date').value,
+        event_time: document.getElementById('ev-time').value,
+        end_date: document.getElementById('ev-end-date').value,
+        end_time: document.getElementById('ev-end-time').value,
+        location_name: document.getElementById('ev-location-name').value.trim(),
+        reference_point: document.getElementById('ev-reference').value.trim(),
+        address: document.getElementById('ev-address').value.trim(),
+        map_url: document.getElementById('ev-map-url').value.trim(),
+        cost_type: costType,
+        price_adult: costType === 'free' ? 0 : parseFloat(document.getElementById('ev-price-adult').value) || 0,
+        price_child: costType === 'free' ? 0 : parseFloat(document.getElementById('ev-price-child').value) || 0,
+        pix_key: costType === 'free' ? '' : document.getElementById('ev-pix').value.trim(),
+        cost_notes: costType === 'free' ? '' : document.getElementById('ev-cost-notes').value.trim(),
+        requires_reservation: reqRes,
+        max_spots: reqRes ? parseInt(document.getElementById('ev-max-spots').value, 10) || 0 : 0,
+        rsvp_deadline: reqRes ? document.getElementById('ev-rsvp-deadline').value : '',
+        expected_guests: document.getElementById('ev-expected-guests').value.trim(),
+        organizer_name: document.getElementById('ev-org-name').value.trim(),
+        organizer_role: document.getElementById('ev-org-role').value.trim(),
+        organizer_phone: document.getElementById('ev-org-phone').value.trim()
+      };
+
+      if (state.isConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('family_events').upsert(eventPayload);
+        if (error) {
+          showToast('Erro ao salvar no Supabase: ' + error.message, 'error');
+          return;
+        }
+      }
+
+      if (existingId) {
+        state.events = state.events.map(ev => ev.id === existingId ? eventPayload : ev);
+        showToast('Evento atualizado com sucesso!', 'success');
+      } else {
+        state.events.push(eventPayload);
+        showToast('Evento publicado para toda a família!', 'success');
+      }
+
+      if (!state.isConnected) persistLocalData();
+
+      resetEventForm();
+      refreshAllViews();
+      switchTab('events');
+      openEventModal(eventPayload.id);
+    }
+
+    function confirmDeleteEvent(eventId) {
+      openConfirmDialog(
+        'Excluir Evento',
+        'Tem certeza que deseja excluir este evento e todas as confirmações de presença vinculadas?',
+        async () => {
+          if (state.isConnected && state.supabaseClient) {
+            const { error } = await state.supabaseClient.from('family_events').delete().eq('id', eventId);
+            if (error) {
+              showToast('Erro ao excluir: ' + error.message, 'error');
+              return;
+            }
+          }
+          state.events = state.events.filter(e => e.id !== eventId);
+          state.rsvps = state.rsvps.filter(r => r.event_id !== eventId);
+          if (!state.isConnected) persistLocalData();
+          closeEventModal();
+          refreshAllViews();
+          showToast('Evento removido.', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 7. MODAL DE DETALHES DO EVENTO & SISTEMA DE RSVP
+    // =========================================================================
+    function openEventModal(eventId, keepScroll = false) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) return;
+
+      state.activeEventId = eventId;
+      const cat = getCategoryMeta(ev.category);
+
+      // Category Badge
+      const badge = document.getElementById('modal-category-badge');
+      badge.innerHTML = `<i class="ph-fill ${cat.icon}"></i> ${cat.label}`;
+      badge.style.background = cat.bg;
+      badge.style.color = cat.color;
+      badge.style.border = `1px solid ${cat.border}`;
+
+      document.getElementById('modal-title').textContent = ev.title;
+
+      // Surprise banner
+      const surpriseBanner = document.getElementById('modal-surprise-banner');
+      if (ev.category === 'surpresa') surpriseBanner.classList.remove('hidden');
+      else surpriseBanner.classList.add('hidden');
+
+      // Edit & Delete buttons
+      document.getElementById('modal-edit-btn').onclick = () => editEvent(ev.id);
+      document.getElementById('modal-delete-btn').onclick = () => confirmDeleteEvent(ev.id);
+
+      // Date & Time
+      document.getElementById('modal-datetime').textContent = `Início: ${formatDateBR(ev.event_date)} às ${ev.event_time}`;
+      const endEl = document.getElementById('modal-end-datetime');
+      if (ev.end_date || ev.end_time) {
+        endEl.textContent = `Término previsto: ${ev.end_date ? formatDateBR(ev.end_date) : ''} ${ev.end_time ? 'às ' + ev.end_time : ''}`;
+      } else {
+        endEl.textContent = 'Horário de término livre';
+      }
+
+      // Dresscode & Bring
+      const dressBox = document.getElementById('modal-dresscode-box');
+      dressBox.innerHTML = `
+        ${ev.dresscode ? `<p><strong class="text-neonCyan">Traje:</strong> ${escapeHtml(ev.dresscode)}</p>` : ''}
+        ${ev.bring_items ? `<p><strong class="text-neonOrange">O que levar:</strong> ${escapeHtml(ev.bring_items)}</p>` : ''}
+        ${!ev.dresscode && !ev.bring_items ? '<p class="text-zinc-500">Sem restrição de traje</p>' : ''}
+      `;
+
+      // Location & Routes
+      document.getElementById('modal-loc-name').textContent = ev.location_name;
+      document.getElementById('modal-address').textContent = ev.address;
+      document.getElementById('modal-reference').textContent = ev.reference_point ? `Ref: ${ev.reference_point}` : '';
+
+      const encodedAddr = encodeURIComponent(ev.address);
+      document.getElementById('modal-gmaps-link').href = ev.map_url || `https://www.google.com/maps/dir/?api=1&destination=${encodedAddr}`;
+      document.getElementById('modal-waze-link').href = `https://waze.com/ul?q=${encodedAddr}&navigate=yes`;
+      document.getElementById('modal-copy-address').onclick = () => copyToClipboard(ev.address, 'Endereço copiado para o GPS!');
+
+      // Description & Expected Guests
+      document.getElementById('modal-description').textContent = ev.description;
+      const expEl = document.getElementById('modal-expected-guests');
+      if (ev.expected_guests) {
+        expEl.classList.remove('hidden');
+        expEl.innerHTML = `<strong>Convidados esperados:</strong> ${escapeHtml(ev.expected_guests)}`;
+      } else {
+        expEl.classList.add('hidden');
+      }
+
+      // Cost Card
+      const costCard = document.getElementById('modal-cost-card');
+      if (ev.cost_type === 'free') {
+        costCard.innerHTML = `
+          <span class="text-xs font-extrabold uppercase tracking-wider text-neonGreen flex items-center gap-1.5">
+            <i class="ph-fill ph-gift"></i> Entrada / Participação
+          </span>
+          <p class="text-lg font-display font-extrabold text-neonGreen">100% Gratuito</p>
+          <p class="text-xs text-zinc-400">Não há cobrança de ingresso ou rateio financeiro para este evento.</p>
+        `;
+      } else {
+        const typeTitle = ev.cost_type === 'ticket' ? 'Ingresso / Taxa por Pessoa' : 'Contribuição / Rateio (Vaquinha)';
+        const accentColor = ev.cost_type === 'ticket' ? 'text-neonCyan' : 'text-neonOrange';
+        costCard.innerHTML = `
+          <span class="text-xs font-extrabold uppercase tracking-wider ${accentColor} flex items-center gap-1.5">
+            <i class="ph-fill ph-coins"></i> ${typeTitle}
+          </span>
+          <div class="flex items-baseline gap-4">
+            <div>
+              <span class="text-[11px] text-zinc-400 block">Adulto</span>
+              <span class="text-lg font-display font-extrabold text-white">R$ ${Number(ev.price_adult || 0).toFixed(2).replace('.', ',')}</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-zinc-400 block">Criança</span>
+              <span class="text-sm font-bold text-zinc-200">${Number(ev.price_child || 0) > 0 ? 'R$ ' + Number(ev.price_child).toFixed(2).replace('.', ',') : 'Isento (Grátis)'}</span>
+            </div>
+          </div>
+          ${ev.cost_notes ? `<p class="text-xs text-zinc-300">${escapeHtml(ev.cost_notes)}</p>` : ''}
+          ${ev.pix_key ? `
+            <div class="pt-1 flex items-center justify-between gap-2 bg-black/50 p-2.5 rounded-xl border border-white/10">
+              <div class="truncate text-xs">
+                <span class="text-zinc-400 block text-[10px]">Chave PIX:</span>
+                <strong class="text-neonGreen font-mono">${escapeHtml(ev.pix_key)}</strong>
+              </div>
+              <button type="button" onclick="copyToClipboard('${escapeHtml(ev.pix_key)}', 'Chave PIX copiada!')" class="shrink-0 px-3 py-1.5 rounded-lg bg-neonGreen text-black font-extrabold text-[11px]">
+                Copiar PIX
+              </button>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      // Organizer Card
+      document.getElementById('modal-org-name').textContent = ev.organizer_name;
+      document.getElementById('modal-org-role').textContent = ev.organizer_role || 'Organizador da Família';
+      const cleanPhone = (ev.organizer_phone || '').replace(/\D/g, '');
+      const waPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+      const waMsg = encodeURIComponent(`Olá ${ev.organizer_name}! Tudo bem? Estou vendo os detalhes do evento "${ev.title}" no site da família.`);
+      document.getElementById('modal-org-whatsapp').href = `https://wa.me/${waPhone}?text=${waMsg}`;
+
+      // Share buttons
+      document.getElementById('modal-whatsapp-share').onclick = () => shareEventOnWhatsApp(ev);
+      document.getElementById('modal-copy-summary').onclick = () => copyToClipboard(buildEventSummaryText(ev), 'Resumo completo do evento copiado!');
+
+      // Reset RSVP form & prefill user name
+      resetRsvpForm();
+      if (state.userName) {
+        document.getElementById('rsvp-name').value = state.userName;
+      }
+      updateRsvpCostPreview();
+      renderModalRsvps(eventId);
+
+      const modal = document.getElementById('event-modal');
+      modal.classList.remove('hidden');
+      if (!keepScroll) modal.scrollTop = 0;
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+      state.activeEventId = null;
+    }
+
+    function updateRsvpCostPreview() {
+      const ev = state.events.find(e => e.id === state.activeEventId);
+      const previewBox = document.getElementById('rsvp-cost-preview');
+      if (!ev || ev.cost_type === 'free') {
+        previewBox.classList.add('hidden');
+        return;
+      }
+
+      const status = document.getElementById('rsvp-status').value;
+      if (status === 'no') {
+        previewBox.classList.add('hidden');
+        return;
+      }
+
+      const adults = parseInt(document.getElementById('rsvp-adults').value, 10) || 0;
+      const children = parseInt(document.getElementById('rsvp-children').value, 10) || 0;
+      const total = (adults * (Number(ev.price_adult) || 0)) + (children * (Number(ev.price_child) || 0));
+
+      previewBox.classList.remove('hidden');
+      document.getElementById('rsvp-estimated-total').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    }
+
+    async function handleSaveRsvp(e) {
+      e.preventDefault();
+      if (!state.activeEventId) return;
+
+      const ev = state.events.find(item => item.id === state.activeEventId);
+      const editId = document.getElementById('rsvp-edit-id').value;
+      const guestName = document.getElementById('rsvp-name').value.trim();
+      const status = document.getElementById('rsvp-status').value;
+      const adults = status === 'no' ? 0 : (parseInt(document.getElementById('rsvp-adults').value, 10) || 0);
+      const children = status === 'no' ? 0 : (parseInt(document.getElementById('rsvp-children').value, 10) || 0);
+      const comment = document.getElementById('rsvp-comment').value.trim();
+
+      // Verifica lotação se exigir reserva
+      if (ev && ev.requires_reservation && ev.max_spots > 0 && status === 'yes') {
+        const currentConfirmed = state.rsvps
+          .filter(r => r.event_id === ev.id && r.status === 'yes' && r.id !== editId)
+          .reduce((acc, r) => acc + (parseInt(r.adults, 10) || 0) + (parseInt(r.children, 10) || 0), 0);
+        if (currentConfirmed + adults + children > ev.max_spots) {
+          showToast(`Atenção: Restam apenas ${Math.max(0, ev.max_spots - currentConfirmed)} vaga(s) para este evento!`, 'error');
+          return;
+        }
+      }
+
+      // Salva nome do usuário para facilitar próximos RSVPs
+      saveUserName(guestName);
+
+      const rsvpPayload = {
+        id: editId || 'rsvp-' + Date.now(),
+        event_id: state.activeEventId,
+        guest_name: guestName,
+        status,
+        adults,
+        children,
+        comment
+      };
+
+      if (state.isConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('event_rsvps').upsert(rsvpPayload);
+        if (error) {
+          showToast('Erro ao registrar presença: ' + error.message, 'error');
+          return;
+        }
+      }
+
+      if (editId) {
+        state.rsvps = state.rsvps.map(r => r.id === editId ? rsvpPayload : r);
+        showToast('Confirmação atualizada!', 'success');
+      } else {
+        state.rsvps.push(rsvpPayload);
+        showToast('Presença registrada com sucesso!', 'success');
+      }
+
+      if (!state.isConnected) persistLocalData();
+
+      resetRsvpForm();
+      renderModalRsvps(state.activeEventId);
+      refreshAllViews();
+    }
+
+    function editRsvp(rsvpId) {
+      const r = state.rsvps.find(item => item.id === rsvpId);
+      if (!r) return;
+
+      document.getElementById('rsvp-edit-id').value = r.id;
+      document.getElementById('rsvp-name').value = r.guest_name;
+      document.getElementById('rsvp-status').value = r.status;
+      document.getElementById('rsvp-adults').value = r.adults;
+      document.getElementById('rsvp-children').value = r.children;
+      document.getElementById('rsvp-comment').value = r.comment || '';
+      document.getElementById('rsvp-submit-label').textContent = 'Salvar Alteração';
+      document.getElementById('rsvp-cancel-edit').classList.remove('hidden');
+      updateRsvpCostPreview();
+      document.getElementById('rsvp-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetRsvpForm() {
+      document.getElementById('rsvp-edit-id').value = '';
+      document.getElementById('rsvp-status').value = 'yes';
+      document.getElementById('rsvp-adults').value = 1;
+      document.getElementById('rsvp-children').value = 0;
+      document.getElementById('rsvp-comment').value = '';
+      document.getElementById('rsvp-submit-label').textContent = 'Confirmar Minha Presença';
+      document.getElementById('rsvp-cancel-edit').classList.add('hidden');
+      if (state.userName) document.getElementById('rsvp-name').value = state.userName;
+      updateRsvpCostPreview();
+    }
+
+    async function deleteRsvp(rsvpId) {
+      if (state.isConnected && state.supabaseClient) {
+        const { error } = await state.supabaseClient.from('event_rsvps').delete().eq('id', rsvpId);
+        if (error) {
+          showToast('Erro ao remover: ' + error.message, 'error');
+          return;
+        }
+      }
+      state.rsvps = state.rsvps.filter(r => r.id !== rsvpId);
+      if (!state.isConnected) persistLocalData();
+      if (state.activeEventId) renderModalRsvps(state.activeEventId);
+      refreshAllViews();
+      showToast('Resposta removida da lista.', 'info');
+    }
+
+    function renderModalRsvps(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      const list = document.getElementById('modal-rsvp-list');
+      const eventRsvps = state.rsvps.filter(r => r.event_id === eventId);
+
+      const totalConfirmed = getEventConfirmedCount(eventId);
+      document.getElementById('modal-total-confirmed').textContent = totalConfirmed;
+
+      // Update Spots Progress Bar if reservation enabled
+      const spotsBox = document.getElementById('modal-spots-box');
+      if (ev && ev.requires_reservation && ev.max_spots > 0) {
+        spotsBox.classList.remove('hidden');
+        const pct = Math.min(100, Math.round((totalConfirmed / ev.max_spots) * 100));
+        document.getElementById('modal-spots-text').textContent = `${totalConfirmed} de ${ev.max_spots} vagas preenchidas (${pct}%)`;
+        document.getElementById('modal-spots-bar').style.width = `${pct}%`;
+        document.getElementById('modal-deadline-text').textContent = ev.rsvp_deadline
+          ? `Prazo limite para reserva: ${formatDateBR(ev.rsvp_deadline)}`
+          : 'Vagas por ordem de confirmação.';
+      } else {
+        spotsBox.classList.add('hidden');
+      }
+
+      if (eventRsvps.length === 0) {
+        list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6 bg-[#0b0b10] rounded-2xl border border-white/5">Ninguém respondeu ainda. Seja o primeiro da família a confirmar!</p>`;
+        return;
+      }
+
+      list.innerHTML = eventRsvps.map(r => {
+        const statusMap = {
+          yes: { label: 'Confirmado', color: 'text-neonGreen', bg: 'bg-neonGreen/15 border-neonGreen/40', icon: 'ph-check-circle' },
+          maybe: { label: 'Talvez', color: 'text-amber-300', bg: 'bg-amber-500/15 border-amber-500/40', icon: 'ph-question' },
+          no: { label: 'Não vai', color: 'text-red-400', bg: 'bg-red-500/15 border-red-500/40', icon: 'ph-x-circle' }
+        };
+        const st = statusMap[r.status] || statusMap.yes;
+        const peopleText = r.status === 'no' ? '' : `${r.adults} adulto(s)${r.children > 0 ? ` + ${r.children} criança(s)` : ''}`;
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-[#0d0d12] border border-white/10 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm text-white">${escapeHtml(r.guest_name)}</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${st.bg} ${st.color}">
+                  <i class="ph-fill ${st.icon}"></i> ${st.label}
+                </span>
+                ${peopleText ? `<span class="text-[11px] font-semibold text-zinc-400">• ${peopleText}</span>` : ''}
+              </div>
+              ${r.comment ? `<p class="text-xs text-zinc-300 italic">"${escapeHtml(r.comment)}"</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editRsvp('${r.id}')" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-neonCyan" title="Editar">
+                <i class="ph-bold ph-pencil-simple"></i>
+              </button>
+              <button type="button" onclick="deleteRsvp('${r.id}')" class="p-1.5 rounded-lg hover:bg-red-500/20 text-zinc-400 hover:text-red-400" title="Remover">
+                <i class="ph-bold ph-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. ABA MINHAS CONFIRMAÇÕES (RSVP)
+    // =========================================================================
+    function saveUserName(name) {
+      state.userName = name.trim();
+      localStorage.setItem('familiahub_username', state.userName);
+      const input = document.getElementById('my-profile-name');
+      if (input && input.value !== state.userName) input.value = state.userName;
+      renderMyRsvps();
+      updateRsvpBadges();
+    }
+
+    function updateRsvpBadges() {
+      const count = state.rsvps.filter(r => r.status === 'yes').length;
+      const dBadge = document.getElementById('desktop-rsvp-badge');
+      const mBadge = document.getElementById('mobile-rsvp-badge');
+      if (count > 0) {
+        dBadge.textContent = count;
+        dBadge.classList.remove('hidden');
+        mBadge.textContent = count;
+        mBadge.classList.remove('hidden');
+      } else {
+        dBadge.classList.add('hidden');
+        mBadge.classList.add('hidden');
+      }
+    }
+
+    function renderMyRsvps() {
+      const list = document.getElementById('my-rsvps-list');
+      const empty = document.getElementById('my-rsvps-empty');
+
+      // Filtra por nome se o usuário preencheu, ou mostra todas as confirmações registradas
+      const filterName = state.userName.toLowerCase();
+      const filteredRsvps = filterName
+        ? state.rsvps.filter(r => r.guest_name.toLowerCase().includes(filterName))
+        : state.rsvps;
+
+      if (filteredRsvps.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = filteredRsvps.map(r => {
+        const ev = state.events.find(e => e.id === r.event_id);
+        if (!ev) return '';
+        const cat = getCategoryMeta(ev.category);
+        const totalCost = ev.cost_type === 'free'
+          ? 0
+          : (r.adults * (Number(ev.price_adult) || 0)) + (r.children * (Number(ev.price_child) || 0));
+
+        return `
+          <div onclick="openEventModal('${ev.id}')" class="card-glow rounded-3xl p-5 cursor-pointer flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold" style="color:${cat.color}"><i class="ph-fill ${cat.icon}"></i> ${cat.label}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.status === 'yes' ? 'bg-neonGreen/20 text-neonGreen' : r.status === 'maybe' ? 'bg-amber-500/20 text-amber-300' : 'bg-red-500/20 text-red-400'}">
+                  ${r.status === 'yes' ? 'Confirmado' : r.status === 'maybe' ? 'Talvez' : 'Não vai'}
+                </span>
+              </div>
+              <h3 class="font-display text-lg font-extrabold text-white">${escapeHtml(ev.title)}</h3>
+              <p class="text-xs text-zinc-400">${formatDateBR(ev.event_date)} às ${ev.event_time} • ${escapeHtml(ev.location_name)}</p>
+              
+              <div class="p-3 rounded-2xl bg-[#0d0d12] border border-white/10 text-xs space-y-1">
+                <p><strong class="text-zinc-300">Inscrito:</strong> ${escapeHtml(r.guest_name)}</p>
+                <p><strong class="text-zinc-300">Grupo:</strong> ${r.adults} adulto(s) e ${r.children} criança(s)</p>
+                ${totalCost > 0 ? `<p class="text-neonOrange font-bold">Total Rateio/Ingresso: R$ ${totalCost.toFixed(2).replace('.', ',')}</p>` : '<p class="text-neonGreen font-bold">Sem custo financeiro</p>'}
+              </div>
+            </div>
+            <div class="text-xs font-bold text-neonCyan flex items-center justify-end gap-1">
+              Gerenciar Presença <i class="ph-bold ph-arrow-right"></i>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. COMPARTILHAMENTO WHATSAPP, SQL, BACKUP & UTILITÁRIOS
+    // =========================================================================
+    function buildEventSummaryText(ev) {
+      const cat = getCategoryMeta(ev.category);
+      const costText = ev.cost_type === 'free'
+        ? '100% Gratuito'
+        : `${ev.cost_type === 'ticket' ? 'Ingresso' : 'Rateio'}: R$ ${Number(ev.price_adult || 0).toFixed(2)} (Adulto)${ev.pix_key ? ` | PIX: ${ev.pix_key}` : ''}`;
+
+      return `🎉 *${ev.title.toUpperCase()}* (${cat.label})\n` +
+        (ev.category === 'surpresa' ? `🤫 _ATENÇÃO: FESTA SURPRESA! MANTER SIGILO!_\n` : '') +
+        `\n📅 *Data:* ${formatDateBR(ev.event_date)} às ${ev.event_time}\n` +
+        `📍 *Local:* ${ev.location_name}\n` +
+        `🗺️ *Endereço:* ${ev.address}\n` +
+        `💰 *Valor:* ${costText}\n` +
+        `👑 *Organizador:* ${ev.organizer_name}\n\n` +
+        `📝 *Detalhes:* ${ev.description}\n\n` +
+        `👉 Confirme sua presença no site da família: ${window.location.href}`;
+    }
+
+    function shareEventOnWhatsApp(ev) {
+      const text = encodeURIComponent(buildEventSummaryText(ev));
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    function copySqlScript() {
+      const sql = document.getElementById('supabase-sql-code').textContent;
+      copyToClipboard(sql, 'Script SQL copiado! Cole no SQL Editor do Supabase.');
+    }
+
+    function copyMagicFamilyLink() {
+      const url = localStorage.getItem('familiahub_sb_url');
+      const key = localStorage.getItem('familiahub_sb_key');
+      if (!url || !key) {
+        showToast('Conecte seu Supabase primeiro para gerar o link mágico.', 'error');
+        return;
+      }
+      const base = window.location.origin + window.location.pathname;
+      const magic = `${base}?sb_url=${encodeURIComponent(url)}&sb_key=${encodeURIComponent(key)}`;
+      copyToClipboard(magic, 'Link Mágico copiado! Envie no WhatsApp da família.');
+    }
+
+    function exportBackupJson() {
+      const data = { exportedAt: new Date().toISOString(), events: state.events, rsvps: state.rsvps };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `familiahub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado com sucesso!', 'success');
+    }
+
+    function restoreDemoData() {
+      openConfirmDialog(
+        'Restaurar Eventos de Exemplo',
+        'Isso irá restaurar os 3 eventos de exemplo no modo local. Deseja continuar?',
+        () => {
+          state.events = [...DEMO_EVENTS];
+          state.rsvps = [...DEMO_RSVPS];
+          persistLocalData();
+          refreshAllViews();
+          showToast('Exemplos restaurados!', 'success');
+        }
+      );
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copiado!', 'success');
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-[#11241a] border-neonGreen text-neonGreen',
+        error: 'bg-[#291218] border-red-500 text-red-300',
+        info: 'bg-[#141c29] border-neonCyan text-neonCyan'
+      };
+      const icons = {
+        success: 'ph-check-circle',
+        error: 'ph-warning-circle',
+        info: 'ph-sparkle'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl backdrop-blur-xl flex items-center gap-2.5 text-xs font-bold transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="ph-fill ${icons[type]} text-lg shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      const dialog = document.getElementById('confirm-dialog');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      dialog.classList.remove('hidden');
+
+      const close = () => dialog.classList.add('hidden');
+      document.getElementById('confirm-cancel-btn').onclick = close;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

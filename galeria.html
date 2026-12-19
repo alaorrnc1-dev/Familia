@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FamíliaHub • Galeria de Fotos em Tempo Real</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 CDN (com fallback automático) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            carbon: '#09090b',
+            graphite: '#13131a',
+            graphiteLight: '#1c1c26',
+            neonOrange: '#ff5e00',
+            neonCyan: '#00f0ff',
+            neonGreen: '#00e676',
+            neonPurple: '#b5179e',
+            neonPink: '#ff2a85',
+            neonYellow: '#ffd60a',
+          },
+          boxShadow: {
+            'neon-orange': '0 0 20px rgba(255, 94, 0, 0.35)',
+            'neon-cyan': '0 0 20px rgba(0, 240, 255, 0.28)',
+            'neon-green': '0 0 20px rgba(0, 230, 118, 0.28)',
+            'neon-purple': '0 0 22px rgba(181, 23, 158, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27273a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00f0ff; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .text-gradient-hub {
+      background: linear-gradient(135deg, #00f0ff 0%, #b5179e 55%, #ff5e00 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Masonry responsivo puro com CSS columns */
+    .masonry-grid {
+      column-count: 1;
+      column-gap: 1rem;
+    }
+    @media (min-width: 640px) {
+      .masonry-grid { column-count: 2; }
+    }
+    @media (min-width: 1024px) {
+      .masonry-grid { column-count: 3; }
+    }
+    .masonry-item {
+      break-inside: avoid;
+      margin-bottom: 1rem;
+      display: inline-block;
+      width: 100%;
+    }
+
+    .photo-card {
+      background: #13131a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .photo-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 240, 255, 0.14);
+    }
+
+    .input-neon {
+      background-color: #0d0d12;
+      border: 1px solid #27273a;
+      color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .input-neon:focus {
+      outline: none;
+      border-color: #00f0ff;
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(0, 230, 118, 0.4); }
+      50% { border-color: rgba(0, 230, 118, 0.95); }
+    }
+    .live-pulse { animation: pulse-border 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-xl border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('gallery')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonCyan via-neonPurple to-neonOrange flex items-center justify-center shadow-neon-cyan">
+          <i class="ph-fill ph-images text-white text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight leading-none">
+            Família<span class="text-gradient-hub">Galeria</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 font-medium mt-0.5">Álbum Ao Vivo • Cloudinary + Supabase</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-graphite p-1.5 rounded-2xl border border-white/10">
+        <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-squares-four text-base"></i> Galeria
+        </button>
+        <button onclick="switchTab('upload')" data-tab="upload" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-cloud-arrow-up text-base"></i> Postar Foto
+        </button>
+        <button onclick="switchTab('by-event')" data-tab="by-event" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-tag text-base"></i> Por Evento
+        </button>
+        <button onclick="switchTab('config')" data-tab="config" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+          <i class="ph-bold ph-sliders-horizontal text-base"></i> Config & SQL
+        </button>
+      </nav>
+
+      <!-- Ecosystem Link + Status -->
+      <div class="flex items-center gap-2">
+        <a id="back-to-events-link" href="./index.html" class="px-3 py-1.5 rounded-full text-xs font-bold bg-graphiteLight hover:bg-zinc-800 text-neonOrange border border-neonOrange/40 flex items-center gap-1.5 transition-all">
+          <i class="ph-bold ph-calendar-star text-sm"></i>
+          <span class="hidden sm:inline">Eventos</span>
+        </a>
+        <button onclick="switchTab('config')" id="connection-pill" class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border transition-all bg-graphite border-amber-500/40 text-amber-300">
+          <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="connection-label">Demo Local</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: GALERIA (FOCO 100% NAS FOTOS)       -->
+    <!-- ========================================== -->
+    <section id="tab-gallery" class="tab-content space-y-5">
+
+      <!-- Active Event Filter Banner (quando vindo de ?event= ou Por Evento) -->
+      <div id="active-event-banner" class="hidden p-4 rounded-2xl bg-gradient-to-r from-neonCyan/15 via-neonPurple/15 to-neonOrange/15 border border-neonCyan/40 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-sm">
+          <i class="ph-fill ph-tag text-neonCyan text-xl"></i>
+          <div>
+            <span class="text-xs uppercase tracking-wider text-zinc-400 font-bold block">Filtrando por Evento</span>
+            <strong id="active-event-banner-title" class="text-white font-extrabold"></strong>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="active-event-index-link" href="./index.html" class="px-3.5 py-1.5 rounded-xl bg-neonOrange text-white text-xs font-extrabold flex items-center gap-1.5">
+            <i class="ph-bold ph-arrow-square-out"></i> Ver no FamíliaHub
+          </a>
+          <button onclick="clearEventFilter()" class="px-3.5 py-1.5 rounded-xl bg-black/50 hover:bg-black/80 text-zinc-200 border border-white/15 text-xs font-bold">
+            Limpar Filtro
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Sort Controls -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-lg"></i>
+          <input type="text" id="photo-search" oninput="renderGallery()" placeholder="Buscar por quem está na foto, evento ou fotógrafo..." class="input-neon w-full pl-11 pr-4 py-3 rounded-2xl text-sm" />
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="photo-sort" onchange="renderGallery()" class="input-neon px-4 py-3 rounded-2xl text-xs font-bold">
+            <option value="newest">Mais recentes primeiro</option>
+            <option value="oldest">Mais antigas primeiro</option>
+            <option value="event">Agrupar por evento</option>
+          </select>
+          <button onclick="switchTab('upload')" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-neonCyan to-neonPurple text-white font-extrabold text-xs shadow-neon-cyan flex items-center gap-1.5 shrink-0">
+            <i class="ph-bold ph-plus text-base"></i> Postar
+          </button>
+        </div>
+      </div>
+
+      <!-- Event Tag Pills -->
+      <div id="event-tag-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Masonry Photo Grid -->
+      <div id="gallery-grid" class="masonry-grid"></div>
+
+      <!-- Empty State -->
+      <div id="gallery-empty" class="hidden text-center py-16 px-4 bg-graphite rounded-3xl border border-white/10">
+        <div class="w-16 h-16 rounded-2xl bg-neonCyan/15 text-neonCyan flex items-center justify-center mx-auto mb-4 text-3xl">
+          <i class="ph-duotone ph-camera-slash"></i>
+        </div>
+        <h3 class="font-display text-xl font-bold text-white">Nenhuma foto encontrada</h3>
+        <p class="text-sm text-zinc-400 mt-1 max-w-md mx-auto">Ainda não há fotos para esse filtro. Seja o primeiro a registrar esse momento da família!</p>
+        <button onclick="switchTab('upload')" class="mt-5 px-6 py-3 rounded-2xl bg-neonCyan text-black font-extrabold text-sm shadow-neon-cyan inline-flex items-center gap-2">
+          <i class="ph-bold ph-cloud-arrow-up"></i> Postar Primeira Foto
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: POSTAR FOTO (CLOUDINARY + SUPABASE) -->
+    <!-- ========================================== -->
+    <section id="tab-upload" class="tab-content hidden max-w-3xl mx-auto">
+      <div class="mb-6">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-neonCyan">Upload Direto • Cloudinary Unsigned</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Postar Foto na Galeria</h2>
+        <p class="text-sm text-zinc-400">Escolha uma foto, vincule ao evento do FamíliaHub e descreva quem está na imagem.</p>
+      </div>
+
+      <form id="upload-form" onsubmit="handleUploadPhoto(event)" class="bg-graphite rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
+        <!-- Dropzone / Camera / File Picker -->
+        <div>
+          <label id="dropzone" for="photo-file-input" class="block cursor-pointer rounded-3xl border-2 border-dashed border-neonCyan/40 hover:border-neonCyan bg-[#0d0d12] p-6 text-center transition-all">
+            <input type="file" id="photo-file-input" accept="image/*" capture="environment" class="sr-only" onchange="handleFileSelected(event)" />
+
+            <div id="dropzone-placeholder" class="space-y-2 py-4">
+              <div class="w-14 h-14 rounded-2xl bg-neonCyan/15 text-neonCyan flex items-center justify-center mx-auto text-3xl">
+                <i class="ph-duotone ph-camera-plus"></i>
+              </div>
+              <p class="font-display font-bold text-white text-base">Toque para escolher ou tirar foto</p>
+              <p class="text-xs text-zinc-400">Ou arraste e solte aqui • JPG, PNG, WEBP (otimizamos antes do envio)</p>
+            </div>
+
+            <div id="dropzone-preview" class="hidden space-y-3">
+              <img id="preview-img" src="" alt="Prévia da foto" class="max-h-80 mx-auto rounded-2xl object-contain border border-white/10" />
+              <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-zinc-300">
+                <span id="preview-info" class="px-3 py-1 rounded-full bg-white/10 font-mono"></span>
+                <button type="button" onclick="clearSelectedFile(event)" class="px-3 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 font-bold">
+                  Trocar Foto
+                </button>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Event Tag (Synced from Supabase family_events + Custom option) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Tag do Evento (Sincronizado com FamíliaHub) *</label>
+            <select id="photo-event-select" onchange="toggleCustomEventInput()" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-semibold"></select>
+          </div>
+
+          <div id="custom-event-wrapper" class="hidden sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Nome do Evento Personalizado *</label>
+            <input type="text" id="photo-custom-event" placeholder="Ex: Domingo na Casa da Vó fora da agenda" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Quem está na foto? / Descrição *</label>
+            <textarea id="photo-people" rows="3" required placeholder="Ex: Tio João, Tia Helena, Rafael, Mari e o pequeno Theo rindo na beira da piscina..." class="input-neon w-full px-4 py-3 rounded-xl text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Quem postou / Fotógrafo (Opcional)</label>
+            <input type="text" id="photo-author" placeholder="Ex: Primo Lucas" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Data da Foto (Opcional)</label>
+            <input type="date" id="photo-taken-date" class="input-neon w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- Upload Progress Bar -->
+        <div id="upload-progress-box" class="hidden p-4 rounded-2xl bg-[#0d0d12] border border-neonCyan/40 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span id="upload-progress-label" class="text-neonCyan">Enviando para o Cloudinary...</span>
+            <span id="upload-progress-pct" class="text-white font-mono">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-black/70 rounded-full overflow-hidden">
+            <div id="upload-progress-bar" class="h-full bg-gradient-to-r from-neonCyan via-neonPurple to-neonOrange transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button type="submit" id="upload-submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-neonCyan via-neonPurple to-neonOrange hover:brightness-110 text-white font-extrabold text-sm shadow-neon-cyan flex items-center justify-center gap-2 transition-all active:scale-95">
+          <i class="ph-bold ph-rocket-launch text-lg"></i>
+          <span>Publicar Foto na Galeria</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: POR EVENTO (ÁLBUNS INTEGRADOS)       -->
+    <!-- ========================================== -->
+    <section id="tab-by-event" class="tab-content space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-neonOrange">Integração com index.html</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Álbuns por Evento</h2>
+          <p class="text-sm text-zinc-400">Veja quantas fotos cada encontro já tem, filtre a galeria ou abra o evento no FamíliaHub.</p>
+        </div>
+      </div>
+
+      <div id="events-album-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: CONFIGURAÇÕES (SUPABASE + CLOUDINARY) -->
+    <!-- ========================================== -->
+    <section id="tab-config" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+
+      <!-- Supabase + Cloudinary Credentials -->
+      <div class="bg-graphite rounded-3xl p-5 sm:p-7 border border-neonCyan/30 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-neonCyan/15 border border-neonCyan/40 text-neonCyan flex items-center justify-center text-2xl">
+              <i class="ph-fill ph-database"></i>
+            </div>
+            <div>
+              <h2 class="font-display text-xl font-extrabold text-white">Supabase Realtime & Cloudinary</h2>
+              <p class="text-xs text-zinc-400">Herda automaticamente as chaves do FamíliaHub quando no mesmo domínio</p>
+            </div>
+          </div>
+          <span id="config-status-badge" class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            Modo Demo Local
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Project URL</label>
+            <input type="url" id="cfg-sb-url" placeholder="https://seu-projeto.supabase.co" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Supabase Publishable Key (sb_publishable_...) ou Anon Key (eyJ...)</label>
+            <input type="text" id="cfg-sb-key" placeholder="sb_publishable_... ou eyJ..." class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Cloudinary Cloud Name</label>
+            <input type="text" id="cfg-cld-cloud" placeholder="Ex: dxyz123abc" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Cloudinary Unsigned Upload Preset</label>
+            <input type="text" id="cfg-cld-preset" placeholder="Ex: familiahub_unsigned" class="input-neon w-full px-4 py-3 rounded-xl text-sm font-mono" />
+          </div>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="cfg-error-box" class="hidden p-4 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs text-red-200 space-y-1">
+          <p class="font-extrabold text-red-300 flex items-center gap-1.5"><i class="ph-fill ph-warning-circle text-base"></i> Detalhe do erro:</p>
+          <p id="cfg-error-detail" class="font-mono break-all text-[11px]"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="saveEcosystemConfig()" class="px-6 py-3 rounded-2xl bg-neonGreen hover:brightness-110 text-black font-extrabold text-sm shadow-neon-green flex items-center gap-2">
+            <i class="ph-bold ph-plugs-connected text-lg"></i> Salvar & Conectar
+          </button>
+          <button onclick="copyGalleryMagicLink()" class="px-5 py-3 rounded-2xl bg-neonPurple/20 hover:bg-neonPurple/30 text-purple-200 border border-neonPurple/50 font-bold text-sm flex items-center gap-2">
+            <i class="ph-bold ph-link"></i> Copiar Link Mágico (Supabase + Cloudinary)
+          </button>
+          <button onclick="clearEcosystemConfig()" class="px-4 py-3 rounded-2xl bg-graphiteLight hover:bg-zinc-800 text-zinc-300 font-bold text-sm border border-white/10">
+            Modo Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- SQL Script for event_photos -->
+      <div class="bg-graphite rounded-3xl p-5 sm:p-7 border border-white/10 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-lg font-extrabold text-white flex items-center gap-2">
+              <i class="ph-bold ph-code text-neonCyan"></i> SQL Idempotente para Tabela <code class="text-neonGreen">event_photos</code>
+            </h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Execute no <strong>SQL Editor</strong> do mesmo projeto Supabase usado pelo <code>index.html</code>.</p>
+          </div>
+          <button onclick="copyPhotoSql()" class="self-start px-4 py-2.5 rounded-xl bg-neonCyan text-black font-extrabold text-xs shadow-neon-cyan flex items-center gap-2">
+            <i class="ph-bold ph-copy"></i> Copiar SQL
+          </button>
+        </div>
+
+        <pre id="photo-sql-code" class="p-4 rounded-2xl bg-[#07070a] border border-white/10 text-xs text-cyan-300 font-mono overflow-x-auto leading-relaxed select-all">create table if not exists public.event_photos (
+  id text primary key,
+  event_id text,
+  event_title text not null,
+  image_url text not null,
+  public_id text,
+  people_description text not null,
+  author_name text,
+  taken_date text,
+  created_at timestamptz default now()
+);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.event_photos to anon, authenticated;
+
+alter table public.event_photos enable row level security;
+
+drop policy if exists "Acesso total fotos familia" on public.event_photos;
+create policy "Acesso total fotos familia" on public.event_photos
+  for all to anon, authenticated using (true) with check (true);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'event_photos'
+  ) then
+    alter publication supabase_realtime add table public.event_photos;
+  end if;
+end $$;</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0d0d12]/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1">
+      <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-squares-four text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Galeria</span>
+      </button>
+      <button onclick="switchTab('upload')" data-tab="upload" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-cloud-arrow-up text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Postar</span>
+      </button>
+      <button onclick="switchTab('by-event')" data-tab="by-event" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-tag text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Eventos</span>
+      </button>
+      <button onclick="switchTab('config')" data-tab="config" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400">
+        <i class="ph-bold ph-sliders-horizontal text-xl"></i>
+        <span class="text-[10px] font-bold mt-1">Config</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- LIGHTBOX MODAL (VISUALIZAÇÃO EM TELA CHEIA) -->
+  <!-- ========================================== -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-xl flex flex-col">
+    <!-- Lightbox Top Bar -->
+    <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#09090b]/80">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="lb-event-tag" class="px-3 py-1 rounded-full text-xs font-extrabold bg-neonCyan/20 text-neonCyan border border-neonCyan/40 truncate"></span>
+        <span id="lb-counter" class="text-xs font-mono text-zinc-400 shrink-0"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="lb-download-btn" href="#" download target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-neonGreen/20 hover:bg-neonGreen/30 text-neonGreen border border-neonGreen/40 text-xs font-bold flex items-center gap-1.5">
+          <i class="ph-bold ph-download-simple"></i> <span class="hidden sm:inline">Baixar</span>
+        </a>
+        <button id="lb-copy-link-btn" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5">
+          <i class="ph-bold ph-link"></i> <span class="hidden sm:inline">Copiar Link</span>
+        </button>
+        <button id="lb-delete-btn" class="p-2 rounded-xl bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/40" title="Excluir foto">
+          <i class="ph-bold ph-trash text-lg"></i>
+        </button>
+        <button onclick="closeLightbox()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white" title="Fechar (ESC)">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lightbox Stage -->
+    <div class="relative flex-1 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
+      <button onclick="navigateLightbox(-1)" class="absolute left-2 sm:left-5 z-10 w-11 h-11 rounded-full bg-black/70 hover:bg-neonCyan hover:text-black border border-white/15 flex items-center justify-center text-white transition-all">
+        <i class="ph-bold ph-caret-left text-xl"></i>
+      </button>
+
+      <img id="lb-image" src="" alt="" class="max-h-full max-w-full object-contain rounded-2xl shadow-2xl" />
+
+      <button onclick="navigateLightbox(1)" class="absolute right-2 sm:right-5 z-10 w-11 h-11 rounded-full bg-black/70 hover:bg-neonCyan hover:text-black border border-white/15 flex items-center justify-center text-white transition-all">
+        <i class="ph-bold ph-caret-right text-xl"></i>
+      </button>
+    </div>
+
+    <!-- Lightbox Footer Caption -->
+    <div class="px-4 py-4 bg-[#0d0d12] border-t border-white/10">
+      <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <p id="lb-people" class="text-sm sm:text-base font-bold text-white"></p>
+          <p id="lb-meta" class="text-xs text-zinc-400"></p>
+        </div>
+        <a id="lb-event-link" href="./index.html" class="self-start sm:self-center px-4 py-2 rounded-xl bg-neonOrange/20 hover:bg-neonOrange/30 text-neonOrange border border-neonOrange/40 text-xs font-extrabold shrink-0">
+          Abrir Evento no FamíliaHub
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-graphite border border-white/15 rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <h3 id="confirm-title" class="font-display text-lg font-extrabold text-white">Confirmar</h3>
+      <p id="confirm-message" class="text-sm text-zinc-400"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-graphiteLight text-zinc-300 text-xs font-bold">Cancelar</button>
+        <button id="confirm-ok" class="px-5 py-2 rounded-xl bg-red-500 text-white text-xs font-bold">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO & DADOS DE DEMONSTRAÇÃO
+    // =========================================================================
+    const DEMO_EVENTS = [
+      { id: 'evt-demo-1', title: 'Churrascão de Confraternização da Família', category: 'churrasco' },
+      { id: 'evt-demo-2', title: 'Ceia de Natal & Amigo Chocolate da Família', category: 'natal' },
+      { id: 'evt-demo-3', title: 'Viagem em Família: Réveillon em Caldas Novas', category: 'viagem' }
+    ];
+
+    const DEMO_PHOTOS = [
+      {
+        id: 'photo-1',
+        event_id: 'evt-demo-1',
+        event_title: 'Churrascão de Confraternização da Família',
+        image_url: 'https://placehold.co/900x650/1b121e/ff5e00?text=Churrascao+da+Familia',
+        public_id: 'demo_1',
+        people_description: 'Tio João na churrasqueira, Rafael, Mari e os primos reunidos na área gourmet.',
+        author_name: 'Primo Rafa',
+        taken_date: new Date().toISOString().slice(0, 10),
+        created_at: new Date(Date.now() - 3600000 * 5).toISOString()
+      },
+      {
+        id: 'photo-2',
+        event_id: 'evt-demo-2',
+        event_title: 'Ceia de Natal & Amigo Chocolate da Família',
+        image_url: 'https://placehold.co/720x960/0f221b/00e676?text=Ceia+de+Natal',
+        public_id: 'demo_2',
+        people_description: 'Vovó Tereza, Tia Helena e as crianças ao lado da árvore iluminada.',
+        author_name: 'Tia Helena',
+        taken_date: new Date().toISOString().slice(0, 10),
+        created_at: new Date(Date.now() - 3600000 * 3).toISOString()
+      },
+      {
+        id: 'photo-3',
+        event_id: 'evt-demo-3',
+        event_title: 'Viagem em Família: Réveillon em Caldas Novas',
+        image_url: 'https://placehold.co/900x600/0d1b2a/00f0ff?text=Reveillon+Caldas+Novas',
+        public_id: 'demo_3',
+        people_description: 'Família inteira celebrando no deck da piscina termal.',
+        author_name: 'Tio Marquinhos',
+        taken_date: new Date().toISOString().slice(0, 10),
+        created_at: new Date(Date.now() - 3600000).toISOString()
+      }
+    ];
+
+    const state = {
+      events: [],
+      photos: [],
+      selectedEventFilter: 'all',
+      supabaseClient: null,
+      realtimeChannel: null,
+      isConnected: false,
+      cloudinary: { cloudName: '', uploadPreset: '' },
+      selectedFile: null,
+      lightboxIndex: -1,
+      visiblePhotos: []
+    };
+
+    function sanitizeUrl(u) { return (u || '').trim().replace(/\/+$/, ''); }
+    function sanitizeKey(k) { return (k || '').trim().replace(/\s+/g, ''); }
+
+    // =========================================================================
+    // 2. INICIALIZAÇÃO & HERANÇA DE CONFIGURAÇÃO DO ECOSSISTEMA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+
+      // Suporta parâmetros do FamíliaHub (sb_url/sb_key) e da Galeria (sbUrl/sbKey/cldCloud/cldPreset)
+      const qSbUrl = sanitizeUrl(params.get('sbUrl') || params.get('sb_url') || params.get('url'));
+      const qSbKey = sanitizeKey(params.get('sbKey') || params.get('sb_key') || params.get('key'));
+      const qCldCloud = sanitizeKey(params.get('cldCloud') || params.get('cld_cloud'));
+      const qCldPreset = sanitizeKey(params.get('cldPreset') || params.get('cld_preset'));
+      const qEvent = params.get('event');
+
+      if (qSbUrl && qSbKey) {
+        localStorage.setItem('familiahub_sb_url', qSbUrl);
+        localStorage.setItem('familiahub_sb_key', qSbKey);
+      }
+      if (qCldCloud) localStorage.setItem('familiahub_cld_cloud', qCldCloud);
+      if (qCldPreset) localStorage.setItem('familiahub_cld_preset', qCldPreset);
+
+      if (qSbUrl || qSbKey || qCldCloud || qCldPreset) {
+        const cleanUrl = qEvent ? `${window.location.pathname}?event=${encodeURIComponent(qEvent)}` : window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      state.cloudinary.cloudName = sanitizeKey(localStorage.getItem('familiahub_cld_cloud'));
+      state.cloudinary.uploadPreset = sanitizeKey(localStorage.getItem('familiahub_cld_preset'));
+
+      document.getElementById('cfg-sb-url').value = sbUrl;
+      document.getElementById('cfg-sb-key').value = sbKey;
+      document.getElementById('cfg-cld-cloud').value = state.cloudinary.cloudName;
+      document.getElementById('cfg-cld-preset').value = state.cloudinary.uploadPreset;
+
+      updateBackToEventsLink();
+      setupDragAndDrop();
+
+      if (sbUrl && sbKey) {
+        await connectSupabase(sbUrl, sbKey);
+      } else {
+        loadDemoData();
+      }
+
+      if (qEvent) {
+        state.selectedEventFilter = qEvent;
+      }
+
+      switchTab('gallery');
+      refreshAll();
+    });
+
+    function updateBackToEventsLink() {
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const base = './index.html';
+      const link = (sbUrl && sbKey)
+        ? `${base}?sb_url=${encodeURIComponent(sbUrl)}&sb_key=${encodeURIComponent(sbKey)}`
+        : base;
+      document.getElementById('back-to-events-link').href = link;
+      document.getElementById('active-event-index-link').href = link;
+      document.getElementById('lb-event-link').href = link;
+    }
+
+    function loadDemoData() {
+      const localPhotos = localStorage.getItem('familiahub_photos');
+      state.events = [...DEMO_EVENTS];
+      state.photos = localPhotos ? JSON.parse(localPhotos) : [...DEMO_PHOTOS];
+      if (!localPhotos) localStorage.setItem('familiahub_photos', JSON.stringify(state.photos));
+      state.isConnected = false;
+      updateConnectionBadge(false);
+    }
+
+    function persistLocalPhotos() {
+      localStorage.setItem('familiahub_photos', JSON.stringify(state.photos));
+    }
+
+    async function connectSupabase(url, key) {
+      setErrorBox(null);
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('SDK do Supabase não carregou.');
+        }
+
+        state.supabaseClient = window.supabase.createClient(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { apikey: key } }
+        });
+
+        const [evRes, phRes] = await Promise.all([
+          state.supabaseClient.from('family_events').select('id, title, category, event_date').order('event_date', { ascending: false }),
+          state.supabaseClient.from('event_photos').select('*').order('created_at', { ascending: false })
+        ]);
+
+        if (evRes.error) throw evRes.error;
+        if (phRes.error) throw phRes.error;
+
+        state.events = evRes.data || [];
+        state.photos = phRes.data || [];
+        state.isConnected = true;
+        updateConnectionBadge(true);
+        subscribeRealtime();
+        refreshAll();
+        showToast('Galeria conectada ao Supabase Realtime!', 'success');
+      } catch (err) {
+        console.error(err);
+        loadDemoData();
+        const code = err?.code ? ` [Código: ${err.code}]` : '';
+        setErrorBox(`${err?.message || 'Falha ao conectar'}${code}`);
+        showToast('Usando Modo Demo Local (verifique Config & SQL).', 'error');
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!state.supabaseClient) return;
+      if (state.realtimeChannel) state.supabaseClient.removeChannel(state.realtimeChannel);
+
+      state.realtimeChannel = state.supabaseClient
+        .channel('galeria-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'event_photos' }, (payload) => {
+          const { eventType, new: newRec, old: oldRec } = payload;
+          if (eventType === 'INSERT' && !state.photos.some(p => p.id === newRec.id)) {
+            state.photos.unshift(newRec);
+            showToast(`Nova foto postada: ${newRec.event_title}`, 'info');
+          } else if (eventType === 'UPDATE') {
+            state.photos = state.photos.map(p => p.id === newRec.id ? newRec : p);
+          } else if (eventType === 'DELETE') {
+            state.photos = state.photos.filter(p => p.id !== oldRec.id);
+          }
+          refreshAll();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_events' }, async () => {
+          const { data } = await state.supabaseClient.from('family_events').select('id, title, category, event_date').order('event_date', { ascending: false });
+          if (data) {
+            state.events = data;
+            populateEventSelect();
+            renderEventsAlbums();
+          }
+        })
+        .subscribe();
+    }
+
+    function updateConnectionBadge(connected) {
+      const pill = document.getElementById('connection-pill');
+      const dot = document.getElementById('connection-dot');
+      const label = document.getElementById('connection-label');
+      const cfgBadge = document.getElementById('config-status-badge');
+
+      if (connected) {
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-neonGreen/15 border-neonGreen/50 text-neonGreen live-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-neonGreen animate-ping';
+        label.textContent = 'Ao Vivo';
+        cfgBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-neonGreen/20 text-neonGreen border border-neonGreen/40';
+        cfgBadge.textContent = 'Supabase Conectado';
+      } else {
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border bg-graphite border-amber-500/40 text-amber-300';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = 'Demo Local';
+        cfgBadge.className = 'self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        cfgBadge.textContent = 'Modo Demonstração';
+      }
+    }
+
+    function setErrorBox(msg) {
+      const box = document.getElementById('cfg-error-box');
+      const detail = document.getElementById('cfg-error-detail');
+      if (msg) {
+        detail.textContent = msg;
+        box.classList.remove('hidden');
+      } else {
+        detail.textContent = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    async function saveEcosystemConfig() {
+      const sbUrl = sanitizeUrl(document.getElementById('cfg-sb-url').value);
+      const sbKey = sanitizeKey(document.getElementById('cfg-sb-key').value);
+      const cldCloud = sanitizeKey(document.getElementById('cfg-cld-cloud').value);
+      const cldPreset = sanitizeKey(document.getElementById('cfg-cld-preset').value);
+
+      if (sbUrl && sbKey) {
+        localStorage.setItem('familiahub_sb_url', sbUrl);
+        localStorage.setItem('familiahub_sb_key', sbKey);
+      }
+      localStorage.setItem('familiahub_cld_cloud', cldCloud);
+      localStorage.setItem('familiahub_cld_preset', cldPreset);
+      state.cloudinary = { cloudName: cldCloud, uploadPreset: cldPreset };
+
+      updateBackToEventsLink();
+      if (sbUrl && sbKey) {
+        await connectSupabase(sbUrl, sbKey);
+      } else {
+        showToast('Configuração do Cloudinary salva!', 'success');
+      }
+    }
+
+    function clearEcosystemConfig() {
+      localStorage.removeItem('familiahub_cld_cloud');
+      localStorage.removeItem('familiahub_cld_preset');
+      state.cloudinary = { cloudName: '', uploadPreset: '' };
+      document.getElementById('cfg-cld-cloud').value = '';
+      document.getElementById('cfg-cld-preset').value = '';
+      loadDemoData();
+      refreshAll();
+      showToast('Modo Demo Local ativado.', 'info');
+    }
+
+    // =========================================================================
+    // 3. NAVEGAÇÃO & RENDERIZAÇÃO
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-btn-desktop px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 bg-gradient-to-r from-neonCyan to-neonPurple text-white shadow-neon-cyan'
+          : 'nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-zinc-400 hover:text-white hover:bg-white/5';
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-neonCyan bg-neonCyan/15'
+          : 'nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function refreshAll() {
+      populateEventSelect();
+      renderEventTagFilters();
+      renderGallery();
+      renderEventsAlbums();
+    }
+
+    function populateEventSelect() {
+      const sel = document.getElementById('photo-event-select');
+      const current = sel.value;
+      const opts = state.events.map(ev => `<option value="${escapeHtml(ev.id)}">${escapeHtml(ev.title)}</option>`);
+      opts.push(`<option value="__custom__">✏️ Outro evento / fora da agenda...</option>`);
+      sel.innerHTML = opts.join('');
+      if (current && [...sel.options].some(o => o.value === current)) sel.value = current;
+      toggleCustomEventInput();
+    }
+
+    function toggleCustomEventInput() {
+      const isCustom = document.getElementById('photo-event-select').value === '__custom__';
+      document.getElementById('custom-event-wrapper').classList.toggle('hidden', !isCustom);
+    }
+
+    function renderEventTagFilters() {
+      const container = document.getElementById('event-tag-filters');
+      const banner = document.getElementById('active-event-banner');
+
+      if (state.selectedEventFilter !== 'all') {
+        const matched = state.events.find(e => e.id === state.selectedEventFilter);
+        const title = matched ? matched.title : state.selectedEventFilter;
+        banner.classList.remove('hidden');
+        document.getElementById('active-event-banner-title').textContent = title;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const pills = [
+        `<button onclick="setEventFilter('all')" class="shrink-0 px-4 py-2 rounded-full text-xs font-extrabold border transition-all ${state.selectedEventFilter === 'all' ? 'bg-neonCyan text-black border-neonCyan' : 'bg-graphite text-zinc-300 border-white/10'}">Todas as Fotos</button>`
+      ];
+
+      state.events.forEach(ev => {
+        const active = state.selectedEventFilter === ev.id;
+        pills.push(`
+          <button onclick="setEventFilter('${ev.id}')" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border transition-all ${active ? 'bg-neonOrange text-white border-neonOrange shadow-neon-orange' : 'bg-graphite text-zinc-300 border-white/10 hover:border-white/30'}">
+            #${escapeHtml(ev.title)}
+          </button>
+        `);
+      });
+
+      container.innerHTML = pills.join('');
+    }
+
+    function setEventFilter(eventId) {
+      state.selectedEventFilter = eventId;
+      renderEventTagFilters();
+      renderGallery();
+    }
+
+    function clearEventFilter() {
+      setEventFilter('all');
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      const empty = document.getElementById('gallery-empty');
+      const query = (document.getElementById('photo-search').value || '').toLowerCase().trim();
+      const sort = document.getElementById('photo-sort').value;
+
+      let list = state.photos.filter(p => {
+        if (state.selectedEventFilter !== 'all' && p.event_id !== state.selectedEventFilter) return false;
+        if (query) {
+          const hay = `${p.event_title} ${p.people_description} ${p.author_name || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (sort === 'oldest') list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      else if (sort === 'event') list.sort((a, b) => (a.event_title || '').localeCompare(b.event_title || ''));
+      else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      state.visiblePhotos = list;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map((photo, idx) => `
+        <figure onclick="openLightbox(${idx})" class="masonry-item photo-card rounded-3xl overflow-hidden cursor-pointer group">
+          <div class="relative overflow-hidden bg-black">
+            <img src="${escapeHtml(photo.image_url)}" alt="${escapeHtml(photo.people_description)}" loading="lazy" class="w-full h-auto object-cover group-hover:scale-[1.02] transition-transform duration-300" onerror="this.src='https://placehold.co/800x600/13131a/00f0ff?text=Foto+Indisponivel'" />
+            <div class="absolute top-3 left-3 max-w-[85%]">
+              <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold bg-black/75 backdrop-blur-md text-neonCyan border border-neonCyan/40 truncate">
+                #${escapeHtml(photo.event_title)}
+              </span>
+            </div>
+          </div>
+          <figcaption class="p-4 space-y-1.5">
+            <p class="text-sm font-semibold text-white leading-snug">${escapeHtml(photo.people_description)}</p>
+            <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+              <span>${photo.author_name ? `Por ${escapeHtml(photo.author_name)}` : 'FamíliaHub'}</span>
+              <span>${photo.taken_date || new Date(photo.created_at).toLocaleDateString('pt-BR')}</span>
+            </div>
+          </figcaption>
+        </figure>
+      `).join('');
+    }
+
+    function renderEventsAlbums() {
+      const grid = document.getElementById('events-album-grid');
+      if (state.events.length === 0) {
+        grid.innerHTML = `<p class="text-sm text-zinc-400 col-span-full">Nenhum evento encontrado.</p>`;
+        return;
+      }
+
+      grid.innerHTML = state.events.map(ev => {
+        const photos = state.photos.filter(p => p.event_id === ev.id);
+        const cover = photos[0]?.image_url || 'https://placehold.co/800x420/13131a/ff5e00?text=Sem+Fotos+Ainda';
+        return `
+          <div class="photo-card rounded-3xl overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="h-44 bg-black relative overflow-hidden">
+                <img src="${escapeHtml(cover)}" alt="${escapeHtml(ev.title)}" class="w-full h-full object-cover opacity-85" />
+                <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-extrabold bg-black/80 text-neonGreen border border-neonGreen/40">
+                  ${photos.length} foto(s)
+                </span>
+              </div>
+              <div class="p-5">
+                <h3 class="font-display font-extrabold text-base text-white">${escapeHtml(ev.title)}</h3>
+                <p class="text-xs text-zinc-400 mt-1">${ev.event_date ? new Date(ev.event_date + 'T12:00:00').toLocaleDateString('pt-BR') : 'Evento da família'}</p>
+              </div>
+            </div>
+            <div class="px-5 pb-5 flex items-center gap-2">
+              <button onclick="setEventFilter('${ev.id}'); switchTab('gallery');" class="flex-1 py-2.5 rounded-xl bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan border border-neonCyan/40 text-xs font-extrabold">
+                Ver Fotos
+              </button>
+              <a href="./index.html" class="px-3.5 py-2.5 rounded-xl bg-neonOrange/15 hover:bg-neonOrange/25 text-neonOrange border border-neonOrange/40 text-xs font-extrabold">
+                Evento
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. UPLOAD COM COMPRESSÃO LEVE + CLOUDINARY UNSIGNED + SUPABASE
+    // =========================================================================
+    function setupDragAndDrop() {
+      const dz = document.getElementById('dropzone');
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dz.classList.add('border-neonGreen', 'bg-neonGreen/5');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dz.classList.remove('border-neonGreen', 'bg-neonGreen/5');
+        });
+      });
+      dz.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) applySelectedFile(file);
+      });
+    }
+
+    function handleFileSelected(e) {
+      const file = e.target.files?.[0];
+      if (file) applySelectedFile(file);
+    }
+
+    async function applySelectedFile(file) {
+      const compressed = await compressImageIfNeeded(file);
+      state.selectedFile = compressed;
+      const url = URL.createObjectURL(compressed);
+      document.getElementById('preview-img').src = url;
+      document.getElementById('preview-info').textContent = `${file.name} • ${(compressed.size / 1024).toFixed(0)} KB`;
+      document.getElementById('dropzone-placeholder').classList.add('hidden');
+      document.getElementById('dropzone-preview').classList.remove('hidden');
+    }
+
+    function clearSelectedFile(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      state.selectedFile = null;
+      document.getElementById('photo-file-input').value = '';
+      document.getElementById('dropzone-preview').classList.add('hidden');
+      document.getElementById('dropzone-placeholder').classList.remove('hidden');
+    }
+
+    function compressImageIfNeeded(file) {
+      return new Promise((resolve) => {
+        if (file.size < 1.5 * 1024 * 1024) return resolve(file);
+        const img = new Image();
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          img.onload = () => {
+            const maxSide = 1920;
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+              else { width = Math.round((width * maxSide) / height); height = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.85);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function uploadToCloudinaryUnsigned(file, cloudName, uploadPreset, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('upload_preset', uploadPreset);
+        formData.append('folder', 'familiahub');
+
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable && onProgress) {
+            onProgress(Math.round((e.loaded / e.total) * 100));
+          }
+        });
+
+        xhr.addEventListener('load', () => {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+              resolve(data);
+            } else {
+              reject(new Error(data?.error?.message || `Falha no Cloudinary (HTTP ${xhr.status})`));
+            }
+          } catch {
+            reject(new Error('Resposta inválida do Cloudinary.'));
+          }
+        });
+
+        xhr.addEventListener('error', () => reject(new Error('Erro de rede ao enviar para o Cloudinary.')));
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`);
+        xhr.send(formData);
+      });
+    }
+
+    async function handleUploadPhoto(e) {
+      e.preventDefault();
+      if (!state.selectedFile) {
+        showToast('Selecione ou tire uma foto antes de publicar.', 'error');
+        return;
+      }
+
+      const selVal = document.getElementById('photo-event-select').value;
+      const customEvent = document.getElementById('photo-custom-event').value.trim();
+      const matchedEvent = state.events.find(ev => ev.id === selVal);
+      const eventId = selVal === '__custom__' ? 'custom-' + Date.now() : selVal;
+      const eventTitle = selVal === '__custom__' ? customEvent : (matchedEvent?.title || 'Evento da Família');
+
+      if (!eventTitle) {
+        showToast('Informe a tag do evento.', 'error');
+        return;
+      }
+
+      const peopleDesc = document.getElementById('photo-people').value.trim();
+      const authorName = document.getElementById('photo-author').value.trim();
+      const takenDate = document.getElementById('photo-taken-date').value || new Date().toISOString().slice(0, 10);
+
+      const progressBox = document.getElementById('upload-progress-box');
+      const progressBar = document.getElementById('upload-progress-bar');
+      const progressPct = document.getElementById('upload-progress-pct');
+      const progressLabel = document.getElementById('upload-progress-label');
+      const submitBtn = document.getElementById('upload-submit-btn');
+
+      progressBox.classList.remove('hidden');
+      submitBtn.disabled = true;
+
+      try {
+        let imageUrl = '';
+        let publicId = '';
+
+        const { cloudName, uploadPreset } = state.cloudinary;
+        if (cloudName && uploadPreset) {
+          progressLabel.textContent = 'Enviando para o Cloudinary...';
+          const cldRes = await uploadToCloudinaryUnsigned(state.selectedFile, cloudName, uploadPreset, (pct) => {
+            progressBar.style.width = `${pct}%`;
+            progressPct.textContent = `${pct}%`;
+          });
+          imageUrl = cldRes.secure_url;
+          publicId = cldRes.public_id;
+        } else {
+          // Fallback local em Demo Mode sem Cloudinary configurado
+          progressLabel.textContent = 'Modo Demo: salvando prévia local...';
+          progressBar.style.width = '100%';
+          progressPct.textContent = '100%';
+          imageUrl = await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.readAsDataURL(state.selectedFile);
+          });
+          publicId = 'local_demo';
+        }
+
+        const photoRecord = {
+          id: 'photo-' + Date.now(),
+          event_id: eventId,
+          event_title: eventTitle,
+          image_url: imageUrl,
+          public_id: publicId,
+          people_description: peopleDesc,
+          author_name: authorName,
+          taken_date: takenDate,
+          created_at: new Date().toISOString()
+        };
+
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('event_photos').insert(photoRecord);
+          if (error) throw error;
+        } else {
+          state.photos.unshift(photoRecord);
+          persistLocalPhotos();
+        }
+
+        if (!state.photos.some(p => p.id === photoRecord.id)) state.photos.unshift(photoRecord);
+        document.getElementById('upload-form').reset();
+        clearSelectedFile();
+        refreshAll();
+        switchTab('gallery');
+        showToast('Foto publicada na galeria!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Erro ao publicar foto.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        setTimeout(() => {
+          progressBox.classList.add('hidden');
+          progressBar.style.width = '0%';
+          progressPct.textContent = '0%';
+        }, 800);
+      }
+    }
+
+    // =========================================================================
+    // 5. LIGHTBOX, EXCLUSÃO, LINK MÁGICO & UTILITÁRIOS
+    // =========================================================================
+    function openLightbox(index) {
+      if (index < 0 || index >= state.visiblePhotos.length) return;
+      state.lightboxIndex = index;
+      const photo = state.visiblePhotos[index];
+
+      document.getElementById('lb-image').src = photo.image_url;
+      document.getElementById('lb-event-tag').textContent = `#${photo.event_title}`;
+      document.getElementById('lb-counter').textContent = `${index + 1} / ${state.visiblePhotos.length}`;
+      document.getElementById('lb-people').textContent = photo.people_description;
+      document.getElementById('lb-meta').textContent = `${photo.author_name ? `Postado por ${photo.author_name} • ` : ''}${photo.taken_date || ''}`;
+      document.getElementById('lb-download-btn').href = photo.image_url;
+      document.getElementById('lb-copy-link-btn').onclick = () => copyText(photo.image_url, 'Link da foto copiado!');
+      document.getElementById('lb-delete-btn').onclick = () => confirmDeletePhoto(photo);
+
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      document.getElementById('lb-event-link').href = (sbUrl && sbKey)
+        ? `./index.html?sb_url=${encodeURIComponent(sbUrl)}&sb_key=${encodeURIComponent(sbKey)}`
+        : './index.html';
+
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+      state.lightboxIndex = -1;
+    }
+
+    function navigateLightbox(delta) {
+      if (state.visiblePhotos.length === 0) return;
+      const next = (state.lightboxIndex + delta + state.visiblePhotos.length) % state.visiblePhotos.length;
+      openLightbox(next);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('lightbox-modal').classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') navigateLightbox(-1);
+      if (e.key === 'ArrowRight') navigateLightbox(1);
+    });
+
+    function confirmDeletePhoto(photo) {
+      openConfirm('Excluir Foto', 'Deseja remover esta foto da galeria da família?', async () => {
+        if (state.isConnected && state.supabaseClient) {
+          const { error } = await state.supabaseClient.from('event_photos').delete().eq('id', photo.id);
+          if (error) { showToast('Erro ao excluir: ' + error.message, 'error'); return; }
+        }
+        state.photos = state.photos.filter(p => p.id !== photo.id);
+        if (!state.isConnected) persistLocalPhotos();
+        closeLightbox();
+        refreshAll();
+        showToast('Foto removida.', 'info');
+      });
+    }
+
+    function copyGalleryMagicLink() {
+      const sbUrl = sanitizeUrl(localStorage.getItem('familiahub_sb_url'));
+      const sbKey = sanitizeKey(localStorage.getItem('familiahub_sb_key'));
+      const cldCloud = sanitizeKey(localStorage.getItem('familiahub_cld_cloud'));
+      const cldPreset = sanitizeKey(localStorage.getItem('familiahub_cld_preset'));
+
+      const params = new URLSearchParams();
+      if (sbUrl) params.set('sbUrl', sbUrl);
+      if (sbKey) params.set('sbKey', sbKey);
+      if (cldCloud) params.set('cldCloud', cldCloud);
+      if (cldPreset) params.set('cldPreset', cldPreset);
+
+      const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+      copyText(url, 'Link Mágico da Galeria copiado!');
+    }
+
+    function copyPhotoSql() {
+      copyText(document.getElementById('photo-sql-code').textContent, 'SQL da tabela event_photos copiado!');
+    }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg || 'Copiado!', 'success'); }
+      catch { showToast('Não foi possível copiar.', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    function openConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      const close = () => modal.classList.add('hidden');
+      document.getElementById('confirm-cancel').onclick = close;
+      document.getElementById('confirm-ok').onclick = () => { close(); onOk(); };
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        success: 'bg-[#11241a] border-neonGreen text-neonGreen',
+        error: 'bg-[#291218] border-red-500 text-red-300',
+        info: 'bg-[#141c29] border-neonCyan text-neonCyan'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs font-bold ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
